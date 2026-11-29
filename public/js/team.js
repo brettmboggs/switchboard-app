@@ -21,11 +21,12 @@ const TEAM_KINDS = [
   ['calendar', 'Calendar', 'Calendar events in this project.'],
   ['money', 'Money', 'Bills, invoices and payments in this project.'],
   ['files', 'Files', 'The project\'s files: their names and sizes.'],
+  ['usage', 'AI usage', 'How much of each work AI plan (Team, Enterprise) the project\'s sessions use, and when it resets. Personal plans are never shared.'],
   ['about', 'About card', 'What the project is, its people and its links.']
 ];
-const KIND_LEVELS = (k) => ['checks', 'conversations', 'calendar', 'money', 'files'].includes(k) ? ['none', 'see'] : k === 'sessions' ? ['none', 'see', 'send'] : ['none', 'see', 'edit'];
+const KIND_LEVELS = (k) => ['checks', 'conversations', 'calendar', 'money', 'files', 'usage'].includes(k) ? ['none', 'see'] : k === 'sessions' ? ['none', 'see', 'send'] : ['none', 'see', 'edit'];
 // New people get the first kinds as before; everything else is off until you turn it on.
-const TEAM_DEFAULT = { pages: 'edit', tasks: 'edit', repos: 'see', checks: 'none', activity: 'none', sessions: 'none', conversations: 'none', calendar: 'none', money: 'none', files: 'none', about: 'see' };
+const TEAM_DEFAULT = { pages: 'edit', tasks: 'edit', repos: 'see', checks: 'none', activity: 'none', sessions: 'none', conversations: 'none', calendar: 'none', money: 'none', files: 'none', usage: 'none', about: 'see' };
 const TEAM_ROLE_WORD = { owner: 'Owner', admin: 'Admin', member: 'Member' };
 // Where an invitation stands (public/js/shared/share-core.js), in words.
 const TEAM_STATUS_WORD = { invited: 'Invited', 'invited by email': 'Invited', 'asks to join': 'Asked to join', asked: 'Asked to join', joining: 'Joining', accepted: 'Joining' };

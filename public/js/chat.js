@@ -405,7 +405,7 @@ function renderChatLive() {
   } else if (t.state === 'waiting') {
     html = `<div class="chat-wait"><div class="cw-head">Needs you</div><p class="cw-q">${esc(t.detail || `${t.agentName} is asking for a decision.`)}</p><p class="cw-how">This question could not be read here. Answer it in the terminal, then come back.</p><button class="btn btn--primary btn--sm" type="button" data-chat-answer>Open the terminal</button></div>`;
   } else if (cv.why) {
-    html = `<p class="chat-empty">${esc({ starting: 'Waiting for Claude to start. The conversation shows here as soon as it does.', nofile: 'Nothing said yet. Write below and the conversation shows here.', unreadable: 'Could not read this conversation. The terminal still has everything.' }[cv.why] || 'Nothing to show yet.')}</p>`;
+    html = `<p class="chat-empty">${esc({ starting: 'Waiting for Claude to start. The conversation shows here as soon as it does.', nofile: 'Nothing said yet. Write below and the conversation shows here.', unreadable: 'Could not read this conversation. The terminal still has everything.' }[cv.why] || 'Nothing to show yet.')}</p>${cv.why === 'starting' && Date.now() - (t.created_at || Date.now()) > 20e3 ? `<p class="chat-empty">Still nothing after a while: the terminal shows what Claude is doing (signing in, or a question).</p><button class="btn btn--sm" type="button" data-chat-answer>Open the terminal</button>` : ''}`;
   } else if (t.state === 'running') {
     const d = chatDoing();
     html = `<div class="chat-working"><span class="cwk-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="cwk-verb">${esc(d?.verb || 'Thinking')}</span>${d?.sum ? `<span class="cwk-sum">${esc(d.sum)}</span>` : ''}</div>`;

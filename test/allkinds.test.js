@@ -50,7 +50,7 @@ after(async () => { share._test.closeLive?.(); await jordan.signOut().catch(() =
 let space;
 
 test('"Give everything": every kind at its most, and each published kind from Acme only', async () => {
-  assert.deepEqual(share.ALL_KINDS, { pages: 'edit', tasks: 'edit', repos: 'edit', checks: 'see', activity: 'edit', sessions: 'send', conversations: 'see', calendar: 'see', money: 'see', files: 'see', about: 'edit' });
+  assert.deepEqual(share.ALL_KINDS, { pages: 'edit', tasks: 'edit', repos: 'edit', checks: 'see', activity: 'edit', sessions: 'send', conversations: 'see', calendar: 'see', money: 'see', files: 'see', usage: 'see', about: 'edit' });
   const r = await share.shareProject('acme', 'jordan@example.com', 'Jordan', { kinds: share.ALL_KINDS });
   await api('/api/share/link', { token: new URLSearchParams(r.link.slice(r.link.indexOf('#join?') + 6)).get('t'), project: 'Acme' });
   await api('/api/account/signup', { email: 'jordan@example.com', password: 'a long enough password' });

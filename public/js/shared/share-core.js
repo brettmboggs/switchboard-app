@@ -36,13 +36,13 @@
 // are written by anyone who may edit them; the rest is published by the computer that has it (the
 // owner's, mostly): repos with their builds and pull requests, browser checks' results, activity,
 // the project's conversations, calendar events, money and files. Sessions come live, not in the box.
-export const SHARE_KINDS = ['pages', 'tasks', 'repos', 'checks', 'activity', 'sessions', 'conversations', 'calendar', 'money', 'files', 'about'];
-export const PUBLISHED = ['checks', 'conversations', 'calendar', 'money', 'files'];
+export const SHARE_KINDS = ['pages', 'tasks', 'repos', 'checks', 'activity', 'sessions', 'conversations', 'calendar', 'money', 'files', 'usage', 'about'];
+export const PUBLISHED = ['checks', 'conversations', 'calendar', 'money', 'files', 'usage'];
 export const LEVELS = ['none', 'see', 'edit', 'send'];
 // The levels each kind can have: published ones can only be seen; a session can also be sent to (with Approve).
 export const LEVELS_OF = (kind) => PUBLISHED.includes(kind) ? ['none', 'see'] : kind === 'sessions' ? ['none', 'see', 'send'] : ['none', 'see', 'edit'];
 // What a newly added person gets in a project until you change it: the first five as before, everything new off.
-export const DEFAULT_KINDS = { pages: 'edit', tasks: 'edit', repos: 'see', checks: 'none', activity: 'none', sessions: 'none', conversations: 'none', calendar: 'none', money: 'none', files: 'none', about: 'see' };
+export const DEFAULT_KINDS = { pages: 'edit', tasks: 'edit', repos: 'see', checks: 'none', activity: 'none', sessions: 'none', conversations: 'none', calendar: 'none', money: 'none', files: 'none', usage: 'none', about: 'see' };
 // "Give everything" (a co-founder): the most each kind allows.
 export const ALL_KINDS = Object.fromEntries(SHARE_KINDS.map((k) => [k, LEVELS_OF(k).at(-1)]));
 const KEEP_GONE = 60 * 86400e3, ACTIVITY_AGE = 2 * 86400e3, ACTIVITY_MAX = 8;
@@ -86,9 +86,13 @@ const CLEAN = {
     messages: (Array.isArray(c.messages) ? c.messages : []).slice(-8).map((m) => ({ from: txt(m.from, 120), date: num(m.date), text: txt(m.text, 4000) })) }),
   calendar: (e) => ({ title: txt(e.title, 200), start: num(e.start), end: num(e.end), where: txt(e.where, 200), allDay: !!e.allDay }),
   money: (m) => ({ kind: ['bill', 'invoice', 'paid'].includes(m.kind) ? m.kind : 'paid', text: txt(m.text, 200), amount: num(m.amount), due_at: num(m.due_at), at: num(m.at), cadence: ['weekly', 'monthly', 'quarterly', 'yearly'].includes(m.cadence) ? m.cadence : null }),
-  files: (f) => ({ name: txt(f.name, 200), size: num(f.size), at: num(f.at) })
+  files: (f) => ({ name: txt(f.name, 200), size: num(f.size), at: num(f.at) }),
+  // A work AI plan used in the project's sessions: each limit window's use, reset and forecast (lib/usage.js).
+  usage: (u) => ({ id: txt(u.id, 40), name: txt(u.name, 80), short: txt(u.short, 40), tag: txt(u.tag, 40), org: txt(u.org, 60), at: num(u.at),
+    windows: (Array.isArray(u.windows) ? u.windows : []).slice(0, 6).map((w) => ({ id: txt(w.id, 40), pct: num(w.pct), resetsAt: num(w.resetsAt), len: num(w.len), start: num(w.start), lands: num(w.lands), outAt: num(w.outAt), even: num(w.even), perDay: num(w.perDay), rate: num(w.rate), state: ['ok', 'tight', 'over', 'out'].includes(w.state) ? w.state : 'ok', reset: !!w.reset,
+      points: (Array.isArray(w.points) ? w.points : []).slice(-60).map((pt) => [num(pt?.[0]), num(pt?.[1])]) })) })
 };
-const LIMIT = { checks: 30, conversations: 15, calendar: 60, money: 60, files: 100 };
+const LIMIT = { checks: 30, conversations: 15, calendar: 60, money: 60, files: 100, usage: 4 };
 export const cleanPublished = (kind, list) => (Array.isArray(list) ? list : []).slice(0, LIMIT[kind] || 30).map(CLEAN[kind]);
 
 // ---- what gets signed (the protocol: change these and every Switchboard disagrees)

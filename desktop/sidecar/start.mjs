@@ -34,12 +34,17 @@ if (process.platform !== 'win32') {
 try {
   const bin = join(DATA, 'bin');
   mkdirSync(bin, { recursive: true });
-  for (const f of ['hook.sh', 'hook.cmd', 'mcp.mjs']) copyFileSync(join(ROOT, 'bin', f), join(bin, f));
-  if (process.platform !== 'win32') chmodSync(join(bin, 'hook.sh'), 0o755);
+  // statusline: Claude Code runs it with each session's plan limits, which is where AI usage comes from.
+  for (const f of ['hook.sh', 'hook.cmd', 'statusline.sh', 'statusline.cmd', 'mcp.mjs']) copyFileSync(join(ROOT, 'bin', f), join(bin, f));
+  if (process.platform !== 'win32') for (const f of ['hook.sh', 'statusline.sh']) chmodSync(join(bin, f), 0o755);
   const marker = join(DATA, 'desktop-app.json');
   const version = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
   const me = JSON.stringify({ node: process.execPath, root: ROOT, version });
-  if (!existsSync(marker) || readFileSync(marker, 'utf8') !== me) {
+  // Also when Claude Code's settings lost the hooks (Claude Code installed or reset after
+  // Switchboard): without them a session never reports in and its chat waits forever.
+  let hooked = false;
+  try { hooked = readFileSync(join(homedir(), '.claude', 'settings.json'), 'utf8').includes(JSON.stringify(join(bin, 'hook')).slice(1, -1)); } catch {}
+  if (!hooked || !existsSync(marker) || readFileSync(marker, 'utf8') !== me) {
     execFile(process.execPath, [join(ROOT, 'scripts', 'setup.mjs'), 'app'], { env: { ...process.env, SWITCHBOARD_BIN: bin }, windowsHide: true, timeout: 120000 },
       (err, out) => { console.log(out || ''); if (!err) writeFileSync(marker, me); else console.error('Setup for the app did not finish: ' + err.message); });
   }

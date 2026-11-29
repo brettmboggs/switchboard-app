@@ -90,7 +90,31 @@ const ROUTES = [chatRoutes, boardRoutes, accountRoutes, settingsRoutes, connecti
 // sessionView: how Claude sessions open, 'chat' or 'term' (each session's
 // Chat | Terminal switch overrides it). devChips, termGpu: the Sessions extras.
 // All in Settings, Look. (The old chatView switch is dropped.)
-const PREFS = { theme: 'light', textSize: 'm', termSize: 13.5, startPage: 'now', voice: 'live', welcome: null, sessionView: 'chat', devChips: false, termGpu: true, autoUpdate: false, rundown: true, msgHidden: {}, connections: null, jvSpeakUp: false, jvBrief: true, jvPersona: '' };
+// Before Nov 28 2026 automatic updates were off by default, and saving any setting
+// wrote that "off" down. In the app they are now on by default: once, an "off" kept
+// from those days goes back to the default.
+if (updateState().app && !getSetting('autoUpdateDefaulted', false)) {
+  const p = getSetting('prefs', {});
+  if (p && p.autoUpdate === false) setSetting('prefs', { ...p, autoUpdate: null });
+  setSetting('autoUpdateDefaulted', true);
+}
+// AI plans shared into a project with you (kind "usage"): shown with your own, named by
+// the project, unless this computer hears from that plan itself.
+function withSharedPlans(mine) {
+  const have = new Set(mine.map((p) => p.id)), out = [...mine];
+  let projects = {};
+  try { projects = shareState().projects || {}; } catch {}
+  for (const [space, sh] of Object.entries(projects)) {
+    if (sh.role === 'owner') continue;
+    for (const p of sh.published?.usage || []) {
+      if (!p.id || have.has(p.id)) continue;
+      have.add(p.id);
+      out.push({ ...p, work: true, shared: space, windows: (p.windows || []).map((w) => ({ ...w, points: [], days: null })) });
+    }
+  }
+  return out;
+}
+const PREFS = { theme: 'light', textSize: 'm', termSize: 13.5, startPage: 'now', voice: 'live', welcome: null, sessionView: 'chat', devChips: false, termGpu: true, autoUpdate: null, rundown: true, msgHidden: {}, connections: null, jvSpeakUp: false, jvBrief: true, jvPersona: '' };
 // Which coding agents are installed and signed in, checked at most once a minute.
 let agentCache = { at: 0, list: [] };
 const agentsNow = () => { if (Date.now() - agentCache.at > 60e3) agentCache = { at: Date.now(), list: installedAgents() }; return agentCache.list; };
@@ -102,7 +126,7 @@ knowOwnAddresses(() => [...sendAddresses().map((a) => a.address), ...mailAccount
 import { listWindows } from './lib/desktop.js';
 
 import { weather, pollWeather } from './lib/weather.js';
-import { usageForBoard, readCodexLimits, splitClaudeHistory } from './lib/usage.js';
+import { usageForBoard, readCodexLimits, splitClaudeHistory, projectPlans } from './lib/usage.js';
 import { calendars, calendarStatus, events as calendarEvents, pollCalendars, tickEvents } from './lib/calendar.js';
 import { alert } from './lib/notify.js';
 import { voiceState } from './lib/voice.js';
@@ -167,7 +191,7 @@ async function boardState() {
     routines: routines(),
     pages: pageList(),
     checks: checksForBoard(),
-    events: calendarEvents().filter((e) => e.end > now && e.start < now + 7 * 86400e3), calendars: calendarStatus(), weather: weather(), usage: usageForBoard(),
+    events: calendarEvents().filter((e) => e.end > now && e.start < now + 7 * 86400e3), calendars: calendarStatus(), weather: weather(), usage: withSharedPlans(usageForBoard()),
     sessions: sessions.map((x) => ({ ...x, termId: termBy.get(x.id) || null, ci: repoFor(x.cwd) })), runs, reviews, actions: gh.actions, threads, email, awaiting, recent, teamsChats, drafts: drafts(),
     terms: terms.map((t) => ({ ...t, ci: repoFor(t.cwd) })), links: allLinks(), remoteTerms: remoteTerms(), relay: relayState(),
     items: items.filter((i) => ['note', 'todo', 'reminder'].includes(i.kind)),
@@ -409,6 +433,7 @@ function startAll() {
   setSource('calendar', (space) => calendarEvents().filter((e) => e.space === space && e.end > Date.now() - 86400e3).slice(0, 60).map((e) => ({ title: e.title, start: e.start, end: e.end, where: e.location || e.where || '', allDay: !!e.allDay })));
   setSource('money', (space) => db.prepare("SELECT kind, text, amount, due_at, cadence, created_at FROM items WHERE space = ? AND kind IN ('bill', 'invoice', 'paid') AND (done_at IS NULL OR kind = 'paid') ORDER BY created_at DESC LIMIT 60").all(space).map((i) => ({ kind: i.kind, text: i.text, amount: i.amount, due_at: i.due_at, at: i.created_at, cadence: i.cadence })));
   setSource('files', (space) => { try { return listFiles(space).map((f) => ({ name: f.name, size: f.size, at: f.at })); } catch { return []; } });
+  setSource('usage', (space) => projectPlans(space));
   // Sessions, for the people a project shares them with (lib/share.js live): which sessions run in
   // that project, a session's Chat view (the transcript as the app shows it; never the terminal
   // itself, never keystrokes), and a message to send, which waits in the session's queue as

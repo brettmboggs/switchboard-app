@@ -1784,3 +1784,27 @@ own login and memories) was a map written in lib/terminals.js. It moved to the
 `claudeConfigDirs` setting so no one's folder or client name ships in the
 public copy; transcripts are looked for in `~/.claude` and then any
 `~/.claude-<name>` folder, so nothing needs listing twice.
+
+**The app updates itself by default (Nov 28 2026).** "Install updates on their
+own" is on unless someone turns it off in the app, and off in a git checkout,
+where someone may be working on the code. Brett: "I don't wanna have to
+re-download or anything." After an update the page says once "Switchboard is
+updated to x.y.z."
+
+**Sessions without tmux get a headless screen (Nov 28 2026).** On Windows and
+a Mac without tmux a session's screen could not be read, so Claude's first
+question in a new folder ("trust this folder?") never reached the Chat view;
+Claude runs no hooks until it is answered, so the chat waited for ever and
+messages sat in the queue. The pty's output now also feeds `@xterm/headless`
+(the same emulator as the page, pinned 6.0.0, no dependencies of its own), and
+screenText and pressKeys work there as with tmux. Writing our own ANSI parser
+was the other choice; a real emulator is what makes Claude's redrawn menus line
+up. The app also copies the status line script (it never did, so a downloaded
+Switchboard had no AI usage) and runs its setup again whenever Claude Code's
+settings have lost the hooks.
+
+**AI usage is a share kind (Nov 28 2026).** Published like files and calendar:
+the owner's computer sends the work plans (organization accounts only) that ran
+the project's sessions in the last week, without history points; a member's
+board shows them beside its own plans unless it hears from that plan itself.
+Personal plans never travel, even when one ran a session in the project.

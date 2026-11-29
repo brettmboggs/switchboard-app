@@ -439,8 +439,8 @@ function renderAbout() {
   const canUpdate = !!(v.sha || v.app), bad = aboutNote ? (aboutBad ? aboutNote : '') : v.error || '';
   el.innerHTML = `<div class="form-row"><span${v.sha ? ` title="Version ${esc(v.pkg || '')}, build ${esc(v.sha)}"` : ''}>${esc(line)}</span>${canUpdate ? `<button class="btn" type="button" id="about-check" ${v.busy ? 'disabled' : ''}>Check for updates</button>` : ''}<span class="acct-line ${bad ? 'bad-text' : ''}">${bad ? plainOrFold(bad, 'Could not reach the updates just now. Check the internet connection and try again.') : esc(note)}</span></div>`
     + (v.channel ? `<div class="form-row"><span class="acct-line">Updates</span><div class="seg" id="about-channel"><button type="button" value="stable" aria-pressed="${v.channel === 'stable'}">Stable</button><button type="button" value="latest" aria-pressed="${v.channel === 'latest'}">Latest</button></div><span class="acct-line">${v.channel === 'stable' ? 'Releases only.' : 'Every change as it lands.'}</span></div>` : '')
-    // Off by default: the Update ready button always shows; this only saves the click.
-    + (canUpdate ? `<label class="toggle"><span>Install updates on their own when no agent is working</span><input type="checkbox" data-pref-bool="autoUpdate" ${S?.prefs?.autoUpdate ? 'checked' : ''}></label>` : '')
+    // On by default in the app, off in a git checkout (lib/routes/system.js); the Update ready button always shows.
+    + (canUpdate ? `<label class="toggle"><span>Install updates on their own when no agent is working</span><input type="checkbox" data-pref-bool="autoUpdate" ${(S?.prefs?.autoUpdate ?? !!v.app) ? 'checked' : ''}></label>` : '')
     // In the app: the same Switchboard in your own browser, for when this window lags (slowwin.js).
     + (IN_APP ? `<div class="form-row"><button class="btn" type="button" data-open-browser>Open in browser</button><span class="acct-line">The same Switchboard in Chrome, Edge or Brave. Use it if this window is slow to type or scroll in, or to use your browser's saved passwords.</span></div>` : '');
 }

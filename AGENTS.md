@@ -17,10 +17,11 @@ Only Linux can be tested from Brett's main machine; treat Mac and Windows
 changes as unverified until someone runs them.
 
 - Local only: Node 22 server on 127.0.0.1:4747, SQLite through node:sqlite,
-  plain HTML/CSS/JS page. Eight npm dependencies, each with one job: imapflow
+  plain HTML/CSS/JS page. Nine npm dependencies, each with one job: imapflow
   and mailparser (mail in), nodemailer (mail out), node-pty and ws (terminals),
   the three @xterm packages (the terminal on the page, served from
-  node_modules). Nothing new goes in unless a feature truly needs it, and it
+  node_modules), and @xterm/headless (reading a session's screen where there
+  is no tmux: Windows, a Mac without it). Nothing new goes in unless a feature truly needs it, and it
   is pinned to an exact version.
 - On Brett's machine it runs as a systemd user service; after changing server
   code, `systemctl --user restart switchboard`. Claude sessions in tmux survive

@@ -372,6 +372,7 @@ function renderShell() {
   html += `<a class="space space--unsorted" href="#unsorted" ${page === 'unsorted' ? 'aria-current="page"' : ''}>Unsorted<span class="n">${S.unsorted || ''}</span></a>`;
   $('projects').innerHTML = html;
   updateWhatsNew();
+  noteUpdated();
 
   // Connections stay out of sight while they work; only a broken one is named.
   const st = S.status, broken = [];
@@ -415,3 +416,13 @@ function row({ type, key, space, title, sub, right, via, bold, cls = '' }) {
 }
 const isSel = (type, key) => selected && selected.type === type && selected.key === key;
 const empty = (t) => `<p class="empty">${t}</p>`;
+
+// After an update: one quiet note that it happened, so an update that went in on
+// its own is not a surprise. The version last seen is kept in this browser only.
+function noteUpdated() {
+  const now = S?.version?.pkg;
+  if (!now) return;
+  let seen = null;
+  try { seen = localStorage.getItem('sb-version'); if (seen !== now) localStorage.setItem('sb-version', now); } catch { return; }
+  if (seen && seen !== now) setTimeout(() => toast(`Switchboard is updated to ${now}.`), 0);
+}

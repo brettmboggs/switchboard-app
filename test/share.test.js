@@ -114,7 +114,7 @@ test('add Jordan to Acme: following the link is joining, with the kinds the owne
   jordanSpace = 'sh-' + shareId.slice(0, 10);
   assert.ok(st.projects[jordanSpace], 'in, with no Join to press');
   assert.deepEqual(st.invites, []);
-  assert.deepEqual(st.projects[jordanSpace].kinds, { pages: 'edit', tasks: 'edit', repos: 'edit', activity: 'none', about: 'see', checks: 'none', sessions: 'none', conversations: 'none', calendar: 'none', money: 'none', files: 'none' });
+  assert.deepEqual(st.projects[jordanSpace].kinds, { pages: 'edit', tasks: 'edit', repos: 'edit', activity: 'none', about: 'see', checks: 'none', sessions: 'none', conversations: 'none', calendar: 'none', money: 'none', files: 'none', usage: 'none' });
   assert.deepEqual(pages.map((p) => [p.title, p.space]), [['Launch plan', jordanSpace]]);
   assert.deepEqual(items.map((i) => [i.kind, i.text]), [['todo', 'Call the printer']], 'no bill');
   assert.equal(profile.about, 'Construction software');
@@ -130,7 +130,7 @@ test('the service keeps sealed boxes: nothing readable, and nothing that was nev
   const { outer, open, body } = await docNow(shareId);
   for (const plain of ['Launch plan', 'Pick a date', 'printer', 'Diary', 'acme.example', 'secret-client', 'Office rent', 'Construction', 'fix-1105']) assert.ok(!body.includes(plain), plain);
   assert.equal(outer.v, 3);
-  assert.deepEqual(Object.keys(outer.sec).sort(), ['about', 'activity', 'calendar', 'checks', 'conversations', 'files', 'money', 'pages', 'repos', 'tasks'], 'every kind its own box; sessions never in it');
+  assert.deepEqual(Object.keys(outer.sec).sort(), ['about', 'activity', 'calendar', 'checks', 'conversations', 'files', 'money', 'pages', 'repos', 'tasks', 'usage'], 'every kind its own box; sessions never in it');
   for (const k of Object.keys(outer.sec)) assert.ok(!outer.sec[k].includes('Launch'), 'each kind is its own box');
   const text = JSON.stringify([open('pages'), open('tasks'), open('about'), open('repos'), open('activity')]);
   for (const never of ['acme.example', 'secret-client', 'Diary', 'Office rent', 'spam@x.example', 'SECRET PROMPT']) assert.ok(!text.includes(never), never);
@@ -432,7 +432,7 @@ test('invite by email before they have an account: the link makes them a member 
   const space = Object.keys(st.projects)[0];
   assert.ok(space, 'in');
   assert.deepEqual(st.joining, []);
-  assert.deepEqual(st.projects[space].kinds, { pages: 'see', tasks: 'none', repos: 'none', activity: 'none', about: 'see', checks: 'none', sessions: 'none', conversations: 'none', calendar: 'none', money: 'none', files: 'none' });
+  assert.deepEqual(st.projects[space].kinds, { pages: 'see', tasks: 'none', repos: 'none', activity: 'none', about: 'see', checks: 'none', sessions: 'none', conversations: 'none', calendar: 'none', money: 'none', files: 'none', usage: 'none' });
   assert.ok(pages.some((p) => p.title === 'Launch plan'));
   assert.deepEqual(items, [], 'no key for to-dos, so none');
   assert.equal(sdb.prepare('SELECT COUNT(*) AS n FROM share_pending').get().n, 0, 'the link is done with');
@@ -521,7 +521,7 @@ test('a project shared before the team moves over by itself, keeping who was in 
   await share.syncShares();
   const { outer, open } = await docNow(id);
   assert.equal(outer.v, 3);
-  assert.deepEqual(share._test.policyOf(id).grants['jordan@example.com'].kinds, { pages: 'edit', tasks: 'none', repos: 'edit', activity: 'none', about: 'edit', checks: 'none', sessions: 'none', conversations: 'none', calendar: 'none', money: 'none', files: 'none' });
+  assert.deepEqual(share._test.policyOf(id).grants['jordan@example.com'].kinds, { pages: 'edit', tasks: 'none', repos: 'edit', activity: 'none', about: 'edit', checks: 'none', sessions: 'none', conversations: 'none', calendar: 'none', money: 'none', files: 'none', usage: 'none' });
   assert.deepEqual(open('pages').rows.map((r) => r.title).sort(), ['From before', 'Seed list']);
   assert.ok(db.prepare("SELECT 1 FROM pages WHERE uid = 'p-old' AND space = 'garden'").get(), 'what Jordan wrote before is kept');
   const [, st, kinds] = await as('jordan', ['sync'], ['state'], ['kinds', id]);

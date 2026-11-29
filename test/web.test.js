@@ -83,7 +83,7 @@ test('Jordan follows the link and signs up in the browser: that is joining', asy
   assert.ok(space, 'in');
   assert.deepEqual(st.spaces.map((s) => [s.name, s.group]), [['Personal', 'Mine'], ['Acme', 'Shared']], 'his own Personal, and Acme beside it');
   assert.equal(st.share.projects[space].ownerName, 'Sam');
-  assert.deepEqual(st.share.projects[space].kinds, { pages: 'edit', tasks: 'see', repos: 'see', activity: 'see', about: 'see', checks: 'none', sessions: 'none', conversations: 'none', calendar: 'none', money: 'none', files: 'none' });
+  assert.deepEqual(st.share.projects[space].kinds, { pages: 'edit', tasks: 'see', repos: 'see', activity: 'see', about: 'see', checks: 'none', sessions: 'none', conversations: 'none', calendar: 'none', money: 'none', files: 'none', usage: 'none' });
   assert.deepEqual(st.pages.map((p) => p.title), ['Launch plan']);
   assert.deepEqual(st.items.map((i) => i.text), ['Call the printer']);
   assert.equal(st.profiles[space].about, 'Construction software');
