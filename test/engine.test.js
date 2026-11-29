@@ -73,8 +73,18 @@ test('Local AI (Switchboard) sessions: listed, and not startable without a model
   const { AGENTS, startOptions, localChatCommand } = await import('../lib/terminals.js');
   assert.equal(AGENTS.engine.local, 'engine');
   assert.throws(() => startOptions('engine', '', ''), /no model on this computer/);
-  const cmd = localChatCommand('engine', 'Qwen 35B', '/tmp/x.jsonl');
-  assert.match(cmd, /--engine/);
+  // It runs as the local agent (bin/localagent.mjs), told its session so it can say when it is working or asking.
+  const cmd = localChatCommand('engine', 'Qwen 35B', '/tmp/x.jsonl', 'sb-ai-chat');
+  assert.match(cmd, /localagent\.mjs/);
+  assert.match(cmd, /'--term' 'sb-ai-chat'/);
   assert.match(cmd, /127\.0\.0\.1:\d+\/api\/ai/);
   assert.ok(!/--start/.test(cmd));
+});
+
+test('the engine keeps speed counters, read back in plain numbers', async () => {
+  const { parseMetrics } = await import('../lib/engine.js');
+  assert.ok(engineArgs({ model: '/m.gguf', ctx: 32768, port: 1, key: 'k', threads: 4 }).includes('--metrics'));
+  const m = parseMetrics('# HELP x\nllamacpp:prompt_tokens_total 8283\nllamacpp:prompt_tokens_cached_total 5456\nllamacpp:prompt_seconds_total 14.8007\nllamacpp:tokens_predicted_total 123\nllamacpp:tokens_predicted_seconds_total 3.89716\nllamacpp:prompt_tokens_seconds 0\n');
+  assert.deepEqual(m, { readTps: 560, writeTps: 32, read: 8283, reused: 5456, wrote: 123 });
+  assert.equal(parseMetrics('{"error":"not supported"}'), null);
 });

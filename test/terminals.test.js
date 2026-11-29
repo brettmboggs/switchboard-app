@@ -63,10 +63,13 @@ test('a long message to Claude is typed in, not folded into "[Pasted text #1 +22
   assert.equal(typedPieces('one line'), null);
   assert.equal(typedPieces('a\nb\nc'), null);                       // up to two breaks Claude shows as text
   assert.equal(typedPieces('/compact\n1\n2\n3'), null);              // a command stays a paste
-  const long = Array.from({ length: 22 }, (_, i) => 'row ' + i + '\t' + 'x'.repeat(900)).join('\n');
+  const big = Array.from({ length: 22 }, (_, i) => 'row ' + i + '\t' + 'x'.repeat(900)).join('\n');
+  assert.equal(typedPieces(big), null);                              // a big paste goes in at once
+  assert.equal(typedPieces('line\n'.repeat(40)), null);
+  const long = Array.from({ length: 8 }, (_, i) => 'row ' + i + '\t' + 'x'.repeat(300)).join('\n');
   const p = typedPieces(long);
   assert.ok(p.every((x) => x.length <= TYPE_PIECE));
-  assert.equal(p.filter((x) => x === '\n').length, 21);
+  assert.equal(p.filter((x) => x === '\n').length, 7);
   assert.ok(!p.join('').includes('\t'));
   assert.equal(p.at(-1), ' ');
   assert.equal(p.join('').trim(), long.replace(/\t/g, '    '));

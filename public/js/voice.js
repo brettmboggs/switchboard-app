@@ -240,20 +240,15 @@ async function queueAct(kind, btn) {
         delete draft['term:' + t.key]; $('q-text').value = ''; growText($('q-text'));
         return;
       }
-      // The agent is asking permission in the Chat view: a message is the
-      // answer "No, do this instead", so say No first and send it straight in.
-      let instead = false;
-      if (kind !== 'hold' && chatOn(t.key) && cv?.menu && menuNoIndex() >= 0) {
-        await api(termPath(t, 'menu'), { sig: cv.menu.sig, index: menuNoIndex() });
-        cv.menu = null; renderChatLive();
-        await new Promise((r) => setTimeout(r, 300));
-        instead = true;
-      }
-      await api(termPath(t, 'queue'), { text, now: kind === 'now' || instead, held: kind === 'hold' });
+      // A question on screen is never answered by a message (it used to say
+      // No, which ended the turn): the message queues for after. "No" is its
+      // own button on the question.
+      const instead = false;
+      await api(termPath(t, 'queue'), { text, now: kind === 'now', held: kind === 'hold' });
       delete draft['term:' + t.key]; $('q-text').value = ''; growText($('q-text'));
       delete images['term:' + t.key]; renderImages();
       // In a chat the message itself shows up; only say something when it waits.
-      const free = t.state === 'finished' || t.state === 'idle';
+      const free = t.state === 'finished' || t.state === 'idle' || (t.state === 'running' && t.agent === 'claude' && t.mode === 'tmux' && !(chatOn(t.key) && cv?.menu));
       if (kind === 'hold') toast('Held in the queue.');
       else if (!chatOn(t.key) || (!free && !instead && kind !== 'now')) toast(kind === 'now' || instead ? 'Sent.' : free ? 'Sent.' : 'Queued. It goes in when the agent is free.');
     }
@@ -297,6 +292,10 @@ document.addEventListener('click', (e) => {
   if (ul) { api('/api/links', { chatKey: ul.dataset.unlink, unlink: true }).then(load); return; }
   const ba = e.target.closest('[data-bring-add]');
   if (ba) {
+    // Brought in from the session's Messages: it is dealt with, so it leaves that
+    // list until someone writes again (Nov 20 2026).
+    const done = ba.closest('.ses-msgs') ? ba.dataset.bringAdd.split('|')[0] : null;
+    if (done) setTimeout(() => hideMsgs([done]), 0);
     // On Terminal there is no message bar: the message is typed in at the cursor.
     if (document.body.classList.contains('term-only') && tv.term) { bringText(ba.dataset.bringAdd).then((txt) => { if (txt) { pasteIntoTerm(tv.term, txt); tv.term.focus(); } }); return; }
     addToComposer(bringText(ba.dataset.bringAdd)); return;

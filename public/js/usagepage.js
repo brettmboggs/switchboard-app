@@ -7,7 +7,7 @@
 // (lib/usagehist.js); the current windows and forecasts from the board (S.usage).
 // One of the page's scripts in public/js, loaded in order by index.html; they
 // share one scope, so names defined in an earlier file are usable here.
-const up = { provider: null, win: null, view: null, data: null, at: 0, busy: false, stamp: '', html: '' };
+const up = { provider: null, win: null, view: null, data: null, at: 0, busy: false, stamp: '', html: '', renaming: false };
 const UP_DAYS = [1, 2, 3, 4, 5, 6, 0];   // Monday first
 const upDayName = (d, f = 'short') => new Date(2026, 10, 1 + d).toLocaleDateString([], { weekday: f });   // Nov 1 2026 was a Sunday
 const upHour = (h) => new Date(2026, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' });
@@ -41,7 +41,11 @@ function renderUsagePage() {
   const plan = (S.usage || []).find((p) => p.id === up.provider) || (S.usage || [])[0];
   if (!up.provider && plan) up.provider = plan.id;
   const tabs = (d?.providers || []).length > 1 ? `<nav class="chips tabs up-tabs" aria-label="Plans">${d.providers.map((p) => `<button class="chip" type="button" data-up-plan="${esc(p.id)}" aria-pressed="${p.id === up.provider}">${esc(p.name)}</button>`).join('')}</nav>` : '';
-  const head = `<div class="page-head"><h1>AI plans</h1>${tabs}<span class="grow"></span>${plan ? `<span class="u-asof">${Date.now() - plan.at > 3600e3 ? 'as of ' + esc(since(plan.at)) : 'live'}</span>` : ''}</div>`;
+  // A Claude account can have a name of its own ("Personal", "Work"): Rename beside the tabs.
+  const acct = (d?.providers || []).find((p) => p.id === up.provider && p.account);
+  const rename = !acct ? '' : up.renaming ? `<input class="up-rename" data-up-rename-box value="${esc(plan?.short || acct.name)}" maxlength="24" aria-label="Name for this Claude account" placeholder="Plan name">`
+    : `<button class="chip up-rename-btn" type="button" data-up-rename title="Give ${esc(acct.name)} a name of your own">Rename</button>`;
+  const head = `<div class="page-head"><h1>AI plans</h1>${tabs}${rename}<span class="grow"></span>${plan ? `<span class="u-asof">${Date.now() - plan.at > 3600e3 ? 'as of ' + esc(since(plan.at)) : 'live'}</span>` : ''}</div>`;
   let html;
   if (!plan) {
     html = head + `<section class="card"><p class="empty">Your plan limits show here once a Claude Code session is running (or Codex has been used): how much is used, when it resets, whether the pace lasts, and your habits over time.</p></section>`;
@@ -58,7 +62,7 @@ function renderUsagePage() {
     </div>`;
   }
   html = `<div class="up" data-usage-page>${html}</div>`;
-  if (html !== up.html || !$('page').querySelector('[data-usage-page]')) { $('page').innerHTML = html; up.html = html; }
+  if (html !== up.html || !$('page').querySelector('[data-usage-page]')) { $('page').innerHTML = html; up.html = html; const box = $('page').querySelector('[data-up-rename-box]'); if (box) { box.focus(); box.select(); } }
 }
 
 // ---- the big chart: the window from its start to its reset, or a past one picked below.
@@ -210,7 +214,7 @@ function upPast(d) {
 // ---- habits, and the sessions that made a dent this window.
 function upHabits(d) {
   const h = d?.habits || {};
-  const stat = (v, k) => `<div class="up-stat"><span class="up-sv">${v ?? '—'}</span><span class="up-sk">${k}</span></div>`;
+  const stat = (v, k) => `<div class="up-stat"><span class="up-sv">${v ?? '—'}</span><span class="up-sk" title="${k}">${k}</span></div>`;
   const sess = (d?.sessions || []).map((s) => {
     const live = (S.sessions || []).find((x) => x.id === s.id);
     const name = s.folder || (s.space ? spaceOf(s.space).name : 'A session');
@@ -234,8 +238,9 @@ function upHabits(d) {
 
 document.addEventListener('click', (e) => {
   if (page !== 'usage') return;
-  const b = e.target.closest('[data-up-plan], [data-up-win], [data-up-view], [data-up-now], [data-up-term]');
+  const b = e.target.closest('[data-up-plan], [data-up-win], [data-up-view], [data-up-now], [data-up-term], [data-up-rename]');
   if (!b) return;
+  if (b.hasAttribute('data-up-rename')) { up.renaming = true; renderUsagePage(); return; }
   if (b.dataset.upPlan) { up.provider = b.dataset.upPlan; try { localStorage.setItem('sb.usagePlan', up.provider); } catch {} up.win = null; up.view = null; up.data = null; renderUsagePage(); return; }
   if (b.dataset.upWin) { up.win = b.dataset.upWin; up.view = null; upLoad(true); renderUsagePage(); return; }
   if (b.hasAttribute('data-up-now')) { up.view = null; upLoad(true); return; }
@@ -245,4 +250,21 @@ document.addEventListener('click', (e) => {
     upLoad(true); return;
   }
   if (b.dataset.upTerm) { location.hash = '#sessions'; openTerm(b.dataset.upTerm); }
+});
+
+// Renaming a Claude account: Enter or leaving the box saves (empty puts the plan's name back), Esc keeps it.
+document.addEventListener('keydown', (e) => {
+  const box = e.target.closest?.('[data-up-rename-box]'); if (!box) return;
+  if (e.key === 'Enter') { e.preventDefault(); box.blur(); }
+  if (e.key === 'Escape') { e.stopPropagation(); up.renaming = false; renderUsagePage(); }
+}, true);
+document.addEventListener('focusout', async (e) => {
+  const box = e.target.closest?.('[data-up-rename-box]'); if (!box || !up.renaming) return;
+  up.renaming = false;
+  const plan = (S.usage || []).find((p) => p.id === up.provider), name = box.value.trim();
+  if (plan && name !== plan.short) {
+    try { await api('/api/usage/name', { provider: up.provider, name }); } catch (err) { toast(err.message, { kind: 'error' }); }
+    upLoad(true);
+  }
+  renderUsagePage();
 });

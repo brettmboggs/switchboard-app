@@ -18,7 +18,9 @@
 .u-win { display: grid; gap: var(--sp-1); min-width: 0; align-content: start; }
 .u-win--warn { --u: var(--warn); --u-text: var(--warn); }
 .u-win--hot { --u: var(--accent); --u-text: var(--accent-text); }
-.u-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); }
+/* the window's name and its reset each stay on one line; when both do not fit, the reset goes under */
+.u-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: var(--sp-2); }
+.u-name, .u-reset { white-space: nowrap; }
 .u-name b { font-weight: 600; color: var(--fg); margin-right: .4em; }
 .u-name { font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: .12em; text-transform: uppercase; color: var(--fg-muted); }
 .u-reset { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--fg-muted); white-space: nowrap; }
@@ -65,6 +67,11 @@
 .u-gauge em { position: absolute; top: -.15rem; bottom: -.15rem; width: 1px; background: var(--fg-muted); opacity: .7; }
 .u-mini.u-win--warn { --u: var(--warn); --u-text: var(--warn); }
 .u-mini.u-win--hot { --u: var(--accent); --u-text: var(--accent-text); }
+/* which Claude account the session bills, when there is more than one: a small
+   outlined tag, cyan for a personal plan, plain white for a work one (never
+   orange: that is only for "needs you") */
+.u-acct { font: 600 var(--fs-xs) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--hud-text); border: 1px solid var(--hud); border-radius: var(--r-sm); padding: 0 var(--sp-1); white-space: nowrap; }
+.u-acct--work { color: var(--fg); border-color: var(--fg-muted); }
 
 /* On the Deck it is one module of the bottom row, so the Deck fits one screen:
    smaller numbers, a short chart, no day bars (Now has the full card). */

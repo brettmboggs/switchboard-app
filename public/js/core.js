@@ -289,8 +289,7 @@ function flight() {
   }
   cards.push(...deliveryCards(), ...routineCards(), ...checkCards(), ...taskCards());
   // Google signed Switchboard out (lib/google.js): one card that opens its Sign in button.
-  const gs = S.status?.google;
-  if (gs?.connected && gs.expired) cards.push({ type: 'google', key: 'google', space: 'personal', st: 'needs', label: 'Sign in', where: 'Google Calendar', what: 'Google signed Switchboard out. Sign in again to keep your calendars up to date.', at: gs.expired });
+  for (const a of (S.status?.google?.accounts || []).filter((x) => x.expired)) cards.push({ type: 'google', key: 'google:' + a.email, space: 'personal', st: 'needs', label: 'Sign in', where: 'Google Calendar', what: `Google signed Switchboard out of ${a.email}. Sign in again to keep its calendars up to date.`, at: a.expired });
   for (const v of S.money.invoices) cards.push({ type: 'invoice', key: String(v.id), space: v.space, st: 'others', label: 'Invoice out', where: `${$$(v.amount)} · sent ${since(v.created_at)}`, what: v.text, at: v.created_at });
   for (const a of S.awaiting) cards.push({ type: 'awaiting', key: a.key, space: a.space, st: 'others', label: 'No reply yet', where: `Emailed ${a.who} · ${since(a.date)}`, what: a.subject, at: a.date });
   return cards;
@@ -310,7 +309,7 @@ function inboxCount(space = 'all') {
 // session (a plain chat with your account, a desktop worker) slot in here later.
 // On the web board (public/js/web/): Now, Sessions (your shared projects' sessions, websessions.js), Builds and
 // Browser checks, Calendar and Money (what your shared projects share), Inbox (your own Teams and Outlook), Notes.
-const PAGES = [['deck', 'Deck'], ['now', 'Now'], ['sessions', 'Sessions'], ['builds', 'Builds', 'sessions'], ['checks', 'Browser checks', 'sessions'], ['calendar', 'Calendar'], ['inbox', 'Inbox'], ['money', 'Money'], ['flips', 'Flips', 'money'], ['fliplog', 'Flip log', 'money'], ['notes', 'Notes'], ['usage', 'AI plans'], ['unsorted', 'Unsorted', 'unsorted']]
+const PAGES = [['deck', 'Home'], ['now', 'Now'], ['sessions', 'Sessions'], ['builds', 'Builds', 'sessions'], ['checks', 'Browser checks', 'sessions'], ['calendar', 'Calendar'], ['inbox', 'Inbox'], ['money', 'Money'], ['flips', 'Flips', 'money'], ['fliplog', 'Flip log', 'money'], ['notes', 'Notes'], ['lights', 'Lights'], ['usage', 'AI plans'], ['unsorted', 'Unsorted', 'unsorted']]
   .filter(([id]) => !window.WEB || ['deck', 'now', 'sessions', 'builds', 'checks', 'calendar', 'inbox', 'money', 'notes'].includes(id));
 const PAGE_MOVED = { actions: 'builds' };   // old links keep working
 // Pages with no place on the rail: opened from another page, which stays lit
@@ -337,10 +336,29 @@ function plainConnError(name, e) {
   return t;
 }
 
+// Each page's icon in the sidebar (sidebar.css): plain line drawings in the
+// current text colour, 24 units square.
+const PAGE_ICONS = {
+  deck: '<path d="M4 10.5L12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
+  now: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  sessions: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15H17"/>',
+  inbox: '<path d="M3.5 13.5l2.6-7.2A1.8 1.8 0 0 1 7.8 5h8.4a1.8 1.8 0 0 1 1.7 1.3l2.6 7.2V18a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 18z"/><path d="M3.5 13.5H8l1.5 2.5h5l1.5-2.5h4.5"/>',
+  money: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v.01M17.5 14.5v.01"/>',
+  notes: '<path d="M6 3.5h8.5L19 8v12a.5.5 0 0 1-.5.5h-12A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1-1.5z"/><path d="M14 3.5V8h5M8.5 12.5h7M8.5 16h5"/>',
+  lights: '<path d="M9 17.5h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
+  unsorted: '<path d="M4 7h16M4 12h16M4 17h10"/>',
+  // used by Home's cards (deck.js), not the sidebar
+  builds: '<circle cx="6.5" cy="6" r="2.2"/><circle cx="6.5" cy="18" r="2.2"/><circle cx="17.5" cy="9" r="2.2"/><path d="M6.5 8.2v7.6M17.5 11.2c0 3-3 4-8.8 5.2"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  checks: '<circle cx="12" cy="12" r="8.5"/><path d="M8.2 12.3l2.6 2.6 5-5.4"/>',
+  projects: '<path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h4l2 2.5h7a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>'
+};
+const pageIcon = (id) => PAGE_ICONS[id] ? `<svg class="sb-ico" viewBox="0 0 24 24" aria-hidden="true">${PAGE_ICONS[id]}</svg>` : '';
+
 function renderShell() {
   const counts = { now: needsCount(project), sessions: (S.terms || []).filter((t) => t.state === 'waiting' || t.state === 'finished').length, inbox: inboxCount(project), money: '', notes: '' };
   const light = { sessions: ciLight() };   // builds and browser checks live under Sessions
-  $('pages').innerHTML = PAGES.filter((p) => !p[2] && !OFF_RAIL[p[0]]).map(([id, name]) => `<a class="page-link" href="#${id}" ${railOf(page) === id ? 'aria-current="page"' : ''}>${name}${light[id] ? ciDot(light[id]) : ''}<span class="n">${counts[id] || ''}</span></a>`).join('');
+  $('pages').innerHTML = PAGES.filter((p) => !p[2] && !OFF_RAIL[p[0]]).map(([id, name]) => `<a class="page-link" href="#${id}" ${railOf(page) === id ? 'aria-current="page"' : ''}>${pageIcon(id)}${name}${light[id] ? ciDot(light[id]) : ''}<span class="n">${counts[id] || ''}</span></a>`).join('');
   // Projects open their own page; the count is what needs you there.
   const groups = [...new Set(S.spaces.map((s) => s.group || 'Mine'))];
   let html = groups.length > 1 ? '' : '<h3>Projects</h3>';

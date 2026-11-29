@@ -1,0 +1,66 @@
+/* A client project's Client tab (js/client.js; #project/<id>/client): a strip
+   of six headline facts, then six tiles in the dashboard's grid (Open, Before
+   and after, Proof; Timeline, Since launch, Money accounts and links), one
+   screen, each list scrolling in its own box. Built on dashboard.css's tiles,
+   rows and flags; cyan for the interface, --ok / --warn / --bad only beside the
+   word that says the same, never orange (nothing here needs you by itself). */
+.client-heads { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.client-heads .dash-big { font-size: var(--fs-xl); overflow: hidden; text-overflow: ellipsis; }
+.client-grid { grid-template-rows: repeat(2, minmax(0, 1fr)); height: calc((100vh - var(--ring-h)) / var(--zoom, 1) - 15rem); min-height: 30rem; }
+.client-upd { font-size: var(--fs-xs); white-space: nowrap; }
+
+/* Open: the pipeline's next step, then each open item with who it waits on. */
+.client-next { display: grid; gap: var(--sp-1); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border-soft); border-radius: var(--r-md); background: var(--hud-tint); }
+.client-next p { margin: 0; font-size: var(--fs-sm); line-height: 1.45; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.client-open { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) auto; gap: var(--sp-2); align-items: baseline; padding: var(--sp-1) 0; border-top: 1px solid var(--border-faint); font-size: var(--fs-sm); line-height: 1.4; }
+.client-open .mono { font-size: var(--fs-xs); white-space: nowrap; }
+.client-who { justify-self: start; max-width: 100%; font-size: var(--fs-xs); font-weight: 600; padding: 1px var(--sp-2); border-radius: var(--r-pill); background: var(--hud-control); border: 1px solid var(--border-soft); color: var(--hud-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Before and after: name, before (muted), after, change. */
+.client-score { display: grid; grid-template-columns: minmax(0, 1fr) 4.5rem 4.5rem 5rem; gap: var(--sp-2); align-items: baseline; padding: var(--sp-1) 0; border-top: 1px solid var(--border-faint); }
+.client-score--head { border-top: 0; padding-bottom: 0; }
+.client-score--head .dash-label { text-align: right; }
+.client-score .dash-chg { text-align: right; }
+.client-score .dash-val[title] { cursor: help; }
+
+/* Proof: a quote, then who, when, how it came and whether it may be published. */
+.client-quote { margin: 0; display: grid; gap: var(--sp-1); padding-bottom: var(--sp-3); border-bottom: 1px solid var(--border-faint); }
+.client-quote:last-child { border-bottom: 0; }
+.client-quote blockquote { margin: 0; padding-left: var(--sp-3); border-left: 2px solid var(--hud); font-size: var(--fs-sm); line-height: 1.5; }
+.client-quote figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); font-size: var(--fs-xs); }
+.client-quote figcaption > * { white-space: nowrap; }
+.client-from { font-weight: 600; }
+.dash-flag.is-warn { color: var(--warn); }
+
+/* Since launch and Timeline: a date column and the words. */
+.client-list, .client-time { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.client-list li, .client-time li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--sp-2); align-items: baseline; font-size: var(--fs-sm); line-height: 1.45; }
+.client-list li .muted { white-space: nowrap; }
+.client-list .mono, .client-time .mono { font-size: var(--fs-xs); white-space: nowrap; }
+.client-time li { position: relative; padding-left: var(--sp-5); }
+.client-time li::before { content: ""; position: absolute; left: var(--sp-1); top: .45em; width: var(--sp-2); height: var(--sp-2); border-radius: var(--r-pill); border: 1px solid var(--hud); background: var(--bg-surface); }
+.client-time li:not(:last-child)::after { content: ""; position: absolute; left: var(--sp-2); transform: translateX(-50%); top: calc(.45em + var(--sp-2)); bottom: calc(-1 * var(--sp-2) - .45em); width: 1px; background: var(--border-soft); }
+.client-time li.is-live::before { background: var(--hud); box-shadow: 0 0 var(--sp-2) var(--hud-glow); }
+.client-time li.is-live > span:last-child { color: var(--hud-text); font-weight: 600; }
+
+/* Money, accounts and links. */
+.client-pay { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) auto auto; gap: var(--sp-2); align-items: baseline; font-size: var(--fs-sm); }
+.client-pay > span:nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.client-pay .mono { white-space: nowrap; }
+.client-pay .is-good { color: var(--ok); }
+.client-acct { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--sp-2); padding: var(--sp-1) 0; border-top: 1px solid var(--border-faint); font-size: var(--fs-sm); }
+.client-acct > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.client-links { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
+.client-links .btn, .client-quote .btn, .client-pay .btn { white-space: nowrap; }
+.client-tile--money .section-label { margin: var(--sp-2) 0 0; }
+
+/* No folder yet: where it is, typed in. */
+.client-start { display: grid; gap: var(--sp-3); max-width: 46rem; }
+.client-start h2 { margin: 0; }
+.client-folder { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+.client-folder .field { flex: 1 1 18rem; }
+
+@media (max-width: 1100px) {
+  .client-heads { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .client-grid { grid-template-rows: none; height: auto; min-height: 0; }
+}

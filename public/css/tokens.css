@@ -16,7 +16,7 @@
   --lh-tight: 1.25; --lh: 1.45; --lh-loose: 1.6;
 
   /* ---- the three faces (public/css/fonts.css, shipped in public/fonts) */
-  --font-display: "Space Grotesk", "Public Sans", system-ui, sans-serif;
+  --font-display: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --display: var(--font-display); --body: var(--font-body); --mono: var(--font-mono);
@@ -26,7 +26,7 @@
   --display-soft: 30;
 
   /* ---- radii */
-  --r-xs: 3px; --r-sm: 6px; --r-md: 10px; --r-lg: 14px; --r-xl: 18px; --r-pill: 999px;
+  --r-xs: 5px; --r-sm: 8px; --r-md: 12px; --r-lg: 14px; --r-xl: 20px; --r-pill: 999px;
 
   /* ---- elevation and the scrim behind a dialog */
   --shadow-1: 0 1px 2px rgba(0, 0, 0, .12);
@@ -39,7 +39,7 @@
 
   /* ---- the page frame */
   --top-h: 20px;   /* the space above a page (the top bar moved into the rail) */
-  --rail-w: 244px;
+  --rail-w: 264px;
   --sessions-side-w: 320px;   /* the session list beside a session: wide enough for a name on one line */
   --zoom: 1;
   /* ---- a dialog never grows past the window: its frame (title, sections,
@@ -49,48 +49,51 @@
   --prefs-h: min(820px, var(--dialog-max-h));
 }
 
-/* ---- colour: the HUD (Nov 8 2026). One theme, dark: deep navy glass, electric
-   cyan for the interface (lines, focus, actions), white text kept high
-   contrast, and signal orange still meaning "needs you" and nothing else.
+/* ---- colour: Calm (Nov 27 2026, after the HUD of Nov 8). One theme, dark:
+   smoky graphite greys, a soft blue for focus and the picked thing, white text
+   kept high contrast, and signal orange still meaning "needs you" and nothing
+   else. The --hud-* names stay so older rules keep working; their values are calm.
    :root[data-theme] stays on the page for older rules, with the same values. */
 :root, :root[data-theme="dark"], :root[data-theme="light"] {
-  --bg-canvas: #050911;
-  --bg-surface: #0A1220;
-  --bg-raised: #0D1728;
-  --bg-hover: #10203A;
-  --bg-selected: #132A4A;
-  --fg: #E8F2FF;
-  --fg-muted: #93A9C2;      /* 7:1 on surface */
-  --border: #24405F;
-  --border-soft: #1A3150;
-  --border-faint: #12233B;
-  --brand: #4FD8FF;
-  --brand-soft: #8FE6FF;
-  --hud: #4FD8FF;           /* the interface's own colour: lines, focus, actions */
-  --hud-2: #2B7BFF;
-  --hud-text: #7FE3FF;      /* cyan words: 10:1 on surface */
-  --hud-fg: #03101C;        /* text on a cyan fill */
-  --hud-glow: rgba(79, 216, 255, .45);
-  --hud-ring: rgba(79, 216, 255, .22);
-  --hud-tint: rgba(79, 216, 255, .07);
-  --hud-grid: rgba(79, 216, 255, .045);
-  --hud-pool-1: rgba(43, 123, 255, .16);   /* the two pools of light behind the page (hud.css) */
-  --hud-pool-2: rgba(79, 216, 255, .10);
-  --hud-scan: rgba(79, 216, 255, .035);    /* the scan line */
-  --hud-glass-top: rgba(16, 32, 58, .55);  /* a box's glass, top to bottom */
-  --hud-glass-bottom: rgba(10, 18, 32, .82);
-  --hud-edge: rgba(79, 216, 255, .06);
-  --hud-rail-1: rgba(10, 18, 32, .75); --hud-rail-2: rgba(10, 18, 32, .35);
-  --hud-faint: rgba(79, 216, 255, .05);
-  --hud-lit: rgba(79, 216, 255, .16); --hud-lit-end: rgba(79, 216, 255, .02);   /* the page you are on, in the rail */
-  --hud-field: rgba(4, 10, 20, .7);       /* inside a text box */
-  --hud-control: rgba(10, 20, 36, .6);    /* inside a button or chip */
+  --bg-canvas: #18181B;
+  --bg-sidebar: #111113;   /* the sidebar (sidebar.css): a shade under the page */
+  --bg-surface: #1D1D20;
+  --bg-raised: #242428;
+  --bg-hover: #2A2A2F;
+  --bg-selected: #303036;
+  --fg: #ECECEE;
+  --fg-soft: #CFCFD4;      /* sidebar words: a step under --fg */
+  --fg-muted: #A3A3AB;      /* 7:1 on surface */
+  --border: #3A3A41;
+  --border-soft: #2C2C32;
+  --border-faint: #232327;
+  --brand: #8AB4F8;
+  --brand-soft: #B5CEFA;
+  --hud: #8AB4F8;           /* the interface's own colour: focus, links, the picked thing */
+  --hud-2: #6E9CF0;
+  --hud-text: #A8C7FA;      /* blue words: 9:1 on surface */
+  --hud-fg: #111114;        /* text on a light fill */
+  --hud-glow: transparent;   /* the HUD's glow, retired Nov 27 2026 */
+  --hud-ring: rgba(138, 180, 248, .14);
+  --hud-tint: rgba(255, 255, 255, .05);
+  --hud-grid: transparent;
+  --hud-pool-1: rgba(255, 255, 255, .025);   /* the two pools of light behind the page (hud.css) */
+  --hud-pool-2: transparent;
+  --hud-scan: transparent;    /* the scan line */
+  --hud-glass-top: #1F1F22;  /* a box's glass, top to bottom */
+  --hud-glass-bottom: #1D1D20;
+  --hud-edge: rgba(255, 255, 255, .04);
+  --hud-rail-1: rgba(22, 22, 24, .92); --hud-rail-2: rgba(22, 22, 24, .92);
+  --hud-faint: rgba(255, 255, 255, .03);
+  --hud-lit: rgba(255, 255, 255, .08); --hud-lit-end: rgba(255, 255, 255, .08);   /* the page you are on, in the rail */
+  --hud-field: #1A1A1D;       /* inside a text box */
+  --hud-control: #26262A;    /* inside a button or chip */
   --hud-grid-size: 40px; --hud-corner: 14px; --hud-frame-corner: 28px;
   --hl-yellow: #FFD84D; --hl-green: #4ADE80; --hl-blue: #60A5FA; --hl-pink: #F472B6;   /* book highlights (components/books.css): never the orange of "needs you" */
   --book-paper: #F4EFE3; --book-ink: #5B5546; --font-book: Georgia, "Iowan Old Style", "Times New Roman", serif; --fs-book: 19px;   /* a book's page and its text view */
   --bk-side-w: 20rem; --bk-thumb-w: 2.25rem; --bk-turn-w: 40px;
   --ib-folders-w: 12.5rem; --ib-list-w: 27rem; --ib-ico: 14px;   /* Inbox's folder and list columns, a row's source mark (pages/inbox.css) */
-  --ring-h: 56px; --ring-orb: 30px; --ring-pop-w: 260px; --ring-search-w: 200px;   /* the ring across the top (ring.css) */
+  --ring-h: 56px; --sb-orb: 22px; --sb-ico: 18px; --home-w: 1240px; --ring-orb: 30px; --ring-pop-w: 260px; --ring-search-w: 200px;   /* the ring across the top (ring.css) */
   --deck-core: clamp(200px, calc(100vh / var(--zoom, 1) - 820px), min(420px, 38vw));   /* sized so the Deck fits one screen: everything around the core takes about 820px at any text size */ --deck-side: minmax(240px, 340px);           /* the Deck (pages/deck.css) */
   --bad-glow: rgba(255, 92, 108, .3);
   --accent: #FF4F00;
@@ -100,43 +103,45 @@
   --accent-ring: rgba(255, 79, 0, .22);
   --accent-half: rgba(255, 79, 0, .55);   /* the edge of a thing that asks */
   --accent-glow: rgba(255, 79, 0, .45);
-  --ok: #3DDC97;   --ok-tint: #0E2A22;
-  --bad: #FF5C6C;  --bad-tint: #2E1218;
-  --info: #6FC3FF; --info-tint: #0F2440;
-  --warn: #FFC857; --warn-tint: #2E2410;
+  --ok: #5BC88A;   --ok-tint: #1B2721;
+  --bad: #F07178;  --bad-tint: #2D1C1E;
+  --info: #8AB4F8; --info-tint: #1D2330;
+  --warn: #E5B567; --warn-tint: #2B2519;
+  --lamp-warm: #FFC58A; --lamp-white: #F2F5FF; --lamp-cool: #CFE0FF;   /* a room light shown in its own white (Lights page) */
+  --hue-1: #FF0000; --hue-2: #FFE600; --hue-3: #00FF4C; --hue-4: #00D5FF; --hue-5: #3300FF; --hue-6: #FF00C8;   /* the any-colour picker's wheel (Lights page) */
   --ci-run: #FFC233; --ci-glow: rgba(255, 194, 51, .55);
-  --placeholder: #7489A3;   /* 4.6:1 on surface */
+  --placeholder: #85858D;   /* 4.6:1 on surface */
   --accent-on-ink: #FFB08A;
   --fg-on-color: #FCFCFA;
-  --knob: #E8F2FF;
+  --knob: #ECECEE;
   --mail-paper: #FFFFFF; --mail-ink: #15171C;   /* an email preview is always white paper */
   /* A dashboard's report (components/report.css) is printed: dark ink on white paper. */
   --report-paper: #FFFFFF; --report-ink: #14181F; --report-ink-muted: #545E6B; --report-rule: #D9DEE5; --report-rule-faint: #EDF0F4;
   --report-accent: #0A6A87; --report-accent-soft: rgba(10, 106, 135, .12);
   --report-good: #13734A; --report-bad: #B42318; --report-warn: #8A5A00;
   --report-good-tint: #E6F4EC; --report-bad-tint: #FCEBEA; --report-warn-tint: #FBF1DD;
-  --overlay-ink: rgba(2, 6, 14, .8);
-  --border-inset: rgba(79, 216, 255, .12);
-  --scrim: rgba(2, 6, 14, .72);
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, .5);
-  --shadow-2: 0 12px 32px rgba(0, 0, 0, .55), 0 0 0 1px rgba(79, 216, 255, .06);
-  --shadow-3: 0 24px 70px rgba(0, 0, 0, .65), 0 0 40px rgba(79, 216, 255, .08);
+  --overlay-ink: rgba(10, 10, 12, .8);
+  --border-inset: rgba(255, 255, 255, .08);
+  --scrim: rgba(8, 8, 10, .6);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, .3);
+  --shadow-2: 0 12px 32px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .05);
+  --shadow-3: 0 24px 70px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .06);
   color-scheme: dark;
 }
 
 /* ---- the console: always ink, in both themes. The terminal (sessions.js,
    TERM_THEME) reads these with getComputedStyle, so chat and terminal share one palette. */
 :root {
-  --con-bg: #060C17;
-  --con-bg-2: #0A1322;
-  --con-bg-3: #0F1C30;
-  --con-border: #1A3150;
-  --con-border-2: #2A4C72;
-  --con-fg: #E3EEFB;
-  --con-fg-strong: #F4F9FF;
-  --con-fg-soft: #C3D3E6;
-  --con-muted: #8AA0B8;        /* 5.9:1 on --con-bg: fine for hints and placeholders */
-  --con-faint: #3A5170;        /* separators and dots only, never text */
+  --con-bg: #141416;
+  --con-bg-2: #1A1A1D;
+  --con-bg-3: #222226;
+  --con-border: #2C2C32;
+  --con-border-2: #3E3E46;
+  --con-fg: #E6E6EA;
+  --con-fg-strong: #F6F6F8;
+  --con-fg-soft: #CACACF;
+  --con-muted: #9A9AA2;        /* 5.9:1 on --con-bg: fine for hints and placeholders */
+  --con-faint: #46464E;        /* separators and dots only, never text */
   --con-accent-text: #FF8A57;
   --con-ok: #5FC98E;
   --con-ok-2: #80DEA9;
@@ -146,11 +151,11 @@
   --con-info: #78A5DE;
   --con-info-2: #9BC1F1;
   --con-warn: #E6B657;
-  --con-code-bg: #040910;
-  --con-selection: rgba(79, 216, 255, .28);
-  --con-thumb: rgba(79, 216, 255, .2);
-  --con-fg-dim: #A9BCD2;       /* tool buttons and the bar's words: 7:1 on --con-bg-2 */
-  --con-inline: rgba(79, 216, 255, .09);
+  --con-code-bg: #0F0F11;
+  --con-selection: rgba(138, 180, 248, .28);
+  --con-thumb: rgba(255, 255, 255, .16);
+  --con-fg-dim: #B2B2BA;       /* tool buttons and the bar's words: 7:1 on --con-bg-2 */
+  --con-inline: rgba(255, 255, 255, .07);
   --con-lit: rgba(120, 165, 222, .20);   /* the line a file link points at (fileview.css); blue, as orange means "needs you" */
   --con-shadow: 0 0 40px rgba(0, 0, 0, .45);
 }
@@ -170,14 +175,14 @@
 /* ---- Jarvis: the voice (components/jarvis.css). Its own electric cyan, in
    both themes, on ink glass: it is never orange, which still means "needs you". */
 :root {
-  --jv-core: #4FD8FF;
-  --jv-core-2: #2B7BFF;
-  --jv-glow: rgba(79, 216, 255, .55);
-  --jv-glow-soft: rgba(79, 216, 255, .18);
-  --jv-glass: rgba(10, 16, 28, .86);
-  --jv-line: rgba(79, 216, 255, .28);
-  --jv-fg: #E6F7FF;
-  --jv-muted: #8FB3C7;
+  --jv-core: #8AB4F8;
+  --jv-core-2: #6E9CF0;
+  --jv-glow: rgba(138, 180, 248, .45);
+  --jv-glow-soft: rgba(138, 180, 248, .14);
+  --jv-glass: rgba(29, 29, 32, .92);
+  --jv-line: rgba(255, 255, 255, .12);
+  --jv-fg: #ECECEE;
+  --jv-muted: #A3A3AB;
   --jv-wave-3: #B45CFF;   /* the third wave: a violet, as in Siri */
   --jv-wave-h: 150px;
   --jv-orb: 56px;

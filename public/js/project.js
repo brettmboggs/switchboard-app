@@ -46,7 +46,16 @@ function renderProject() {
     ${files.length ? `<div class="list">${files.map((f) => `<div class="item file-row"><a class="t" href="/api/projects/${encodeURIComponent(id)}/files/${encodeURIComponent(f.name)}" data-proj-file>${esc(f.name)}</a><span class="mono muted">${fmtSize(f.size)} · ${ago(f.at)}</span><button class="btn btn--quiet" type="button" data-proj-rmfile="${esc(f.name)}" aria-label="Remove ${esc(f.name)}">Remove</button></div>`).join('')}</div>` : ''}
     <p class="drop-hint muted">Drop files here: briefs, contracts, logos, photos. Any kind of file, up to 1 GB each. They stay on this computer, in Switchboard's data folder.</p></section>`;
 
-  const tabs = `<nav class="seg proj-tabs" aria-label="Project views"><a href="#project/${esc(id)}" aria-current="${projView !== 'dashboard' ? 'page' : 'false'}">Overview</a><a href="#project/${esc(id)}/dashboard" aria-current="${projView === 'dashboard' ? 'page' : 'false'}">Dashboard</a></nav>`;
+  const tab = (v, label) => `<a href="#project/${esc(id)}${v === 'overview' ? '' : '/' + v}" aria-current="${projView === v ? 'page' : 'false'}">${label}</a>`;
+  const tabs = `<nav class="seg proj-tabs" aria-label="Project views">${tab('overview', 'Overview')}${hasClientTab(sp) ? tab('client', 'Client') : ''}${tab('dashboard', 'Dashboard')}</nav>`;
+  if (projView === 'client') {
+    // The consulting view (client.js): read only, so it is simply redrawn when its facts change.
+    const chead = `<span class="dot proj-dot" style="background:${safeColor(sp.color)}"></span><h1>${esc(sp.name)}</h1>${tabs}<span class="grow"></span>${clientActions(id)}`;
+    const html = `<div class="page-head proj-head">${chead}</div>${clientHtml(id)}`;
+    if (document.activeElement?.id === 'client-folder' && document.querySelector(`#page .client[data-client="${CSS.escape(id)}"]`)) return;
+    if ($('page').dataset.html !== html) { $('page').innerHTML = html; $('page').dataset.html = html; }
+    return;
+  }
   if (projView === 'dashboard') {
     // The dashboard (dashboard.js) takes the page under the same head; redrawn whole, except a form being typed in.
     const dhead = `<span class="dot proj-dot" style="background:${safeColor(sp.color)}"></span><h1>${esc(sp.name)}</h1>${tabs}<span class="grow"></span>${dashboardActions(id)}`;

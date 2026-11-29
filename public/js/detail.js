@@ -49,7 +49,7 @@ function renderDetail() {
   panelShows(page === 'sessions' || selected?.type === 'newcost' || (page !== 'inbox' && !CV && !!(selected && find(selected.type, selected.key))));
   if (page === 'sessions') {
     // Keep the box being typed in (the message bar, or a session's new name) through redraws.
-    const fid = ['q-text', 'rename-input'].includes(document.activeElement?.id) ? document.activeElement.id : null;
+    const fid = ['q-text', 'rename-input', 'sn-jot'].includes(document.activeElement?.id) ? document.activeElement.id : null;
     const pos = fid ? document.activeElement.selectionStart : null;
     el.innerHTML = termDetail();
     if (fid && $(fid)) { $(fid).focus(); $(fid).selectionStart = $(fid).selectionEnd = pos; }
@@ -157,7 +157,7 @@ function renderDetail() {
 function render() {
   if (!S) return;
   renderShell();
-  ({ deck: renderDeck, now: renderNow, sessions: renderSessions, builds: renderActionsPage, checks: renderChecksPage, calendar: renderCalendar, inbox: renderInbox, money: renderMoney, flips: renderFlips, fliplog: renderFlipLog, notes: renderNotes, usage: renderUsagePage, project: renderProject, unsorted: renderUnsorted })[page]();
+  ({ deck: renderDeck, now: renderNow, sessions: renderSessions, builds: renderActionsPage, checks: renderChecksPage, calendar: renderCalendar, inbox: renderInbox, money: renderMoney, flips: renderFlips, fliplog: renderFlipLog, notes: renderNotes, usage: renderUsagePage, lights: renderLights, project: renderProject, unsorted: renderUnsorted })[page]();
   document.body.dataset.page = page;
   syncConvo();
   $('term-host').hidden = page !== 'sessions' || !currentTerm;

@@ -139,6 +139,18 @@ const TOOLS = [
     }
   },
   {
+    name: 'switchboard_add_note',
+    title: 'Note for a session',
+    description: 'Leave the user a note on a Switchboard session\'s notes page (a checkbox line; the page is made in its project, tied to its repo, if it has none): something they should know or do later, kept after the session ends. Writes to your own session unless session is given. new_page true makes the repo\'s notes page ("<repo> - Notes") if it has none, or with title a new page of that name, with text as its first lines. Not for questions that need an answer now: ask those in your reply.',
+    inputSchema: { type: 'object', properties: { text: { type: 'string', description: 'The note, one line (or the first lines of a new page, one per line)' }, new_page: { type: 'boolean', description: 'Start a new notes page' }, title: { type: 'string', description: 'Title for a new page (optional)' }, session: { type: 'string', description: 'Another session on this computer, by name or [key] (optional)' } }, additionalProperties: false },
+    async run({ text = '', new_page = false, title = '', session = '' } = {}) {
+      const key = session ? findSession(allSessions(await sb('/api/state')), session, { local: true }).key : ME;
+      if (!key) throw new Error('You are not running in a Switchboard session, so there is no session to note on. Give session, or use switchboard_add with a "note …" line.');
+      const r = new_page ? await sb(`/api/terms/${encodeURIComponent(key)}/note-page`, { title, text }) : await sb(`/api/terms/${encodeURIComponent(key)}/note`, { text });
+      return new_page ? `Started the notes page "${r.title}".` : `Noted on "${r.title}"${r.made ? ' (a new page)' : ''}.`;
+    }
+  },
+  {
     name: 'switchboard_sessions',
     title: 'Agent sessions',
     description: 'Every agent session Switchboard runs, on this computer and the user\'s other computers: name, agent, state, repo and branch, queued messages. Read-only.',

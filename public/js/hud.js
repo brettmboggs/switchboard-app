@@ -8,7 +8,7 @@ function hudBar() {
   const el = $('hud-bar'); if (!el) return;
   const d = new Date();
   const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  const date = d.toLocaleDateString([], { weekday: 'short', day: '2-digit', month: 'short' }).toUpperCase();
+  const date = d.toLocaleDateString([], { weekday: 'short', day: '2-digit', month: 'short' });
   if (!S) { el.innerHTML = `<span class="hud-time">${time}</span><span class="hud-r">${date}</span><span class="hud-r dim">Connecting…</span>`; return; }
   const needs = needsCount('all');
   const working = allTerms().filter((t) => t.state === 'running').length;

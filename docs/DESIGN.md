@@ -4,7 +4,43 @@ How Switchboard looks and why, for anyone (person or agent) building on it.
 The brand first, then the tokens, the type, the components, the layout, and
 the rules every page keeps to. Everything here lives in `public/css`.
 
-## The HUD (Nov 8 2026)
+## Calm (Nov 27 2026)
+
+The owner found the HUD below "a little too Tron" and asked for the plain,
+grown-up look of the big desktop apps (ChatGPT, Claude). So the room is one
+flat smoky graphite (`--bg-canvas` #161618, panels `--bg-surface` #1D1D20,
+lifted `--bg-raised`), boxes are rounded panels with one hairline and a quiet
+shadow, labels are sentence case in the body face (no spaced mono capitals),
+the display face is Public Sans, and there is no glow, grid, scan line or
+bracket corner anywhere. A soft blue (`--hud` #8AB4F8) marks focus, links and
+live counts; the picked page, tab or chip is a lifted grey, not a colour; the
+primary button is a light fill with dark words. Orange still means "needs you"
+and nothing else. The terminal and chat use the same greys. Jarvis's orb is
+the soft blue. JetBrains Mono stays for readouts and the terminal.
+
+The frame changed too, not only the colours. **The sidebar**
+(`public/css/sidebar.css`, replacing the ring across the top) is one column
+down the left, a shade darker than the page (`--bg-sidebar`): the wordmark with
+Jarvis's orb and What's new, Search or add, what needs you, the pages each with
+a line icon (`PAGE_ICONS` in core.js), every project always listed by group,
+and Windows, Check now and Settings at the foot. **Home** (still `#deck`,
+`deck.js`, `pages/deck.css`) dropped Jarvis's big core: a greeting and the date,
+weather and time; one large rounded Ask Jarvis bar with the mic and a round
+send button, like a chat app's message box; what he last said under it; and
+the cards in one grid (AI plans two wide and two tall). A card is an icon, its
+name and its number on one line, a line of words, and up to three lines.
+Projects left Home because the sidebar always lists them. A page arriving
+settles up into place (`.page.enter`, added by nav.js on a page change only,
+never on a refresh); cards lift a little on hover. Status colours (`--ok`,
+`--bad`, `--info`, `--warn`) are softer, so orange stays the loudest thing.
+
+Where it lives: the values in `tokens.css` (the `--hud-*` names are kept so
+older rules work; the glow tokens are transparent), the layer in
+`public/css/hud.css`, the sidebar in `sidebar.css` and Home in `pages/deck.css`
+(both load after hud.css). The sections below on the HUD, the Deck and the
+ring are history.
+
+## The HUD (Nov 8 2026, replaced by Calm on Nov 27)
 
 Switchboard is its owner's Jarvis, and it looks like a console: one dark theme (the
 Light/Dark setting is gone), a deep navy room with a faint grid and two pools of
@@ -633,6 +669,20 @@ beside a value: `.kicker`, with the older names a script still emits
 (`.section-label .ship-label .ls-k .rail h3 .facts dt .cv-sub .cv-day …`)
 in the same selector list. One rule; do not restyle it locally.
 
+### Lights page (components/lights.css)
+The Lights page (#lights, public/js/lights.js; moved off the System monitor Nov 22:
+room lights are not a computer setting). Tiles on the left, one for all the lights
+(dashed edge) and one per light, each lit from its top-left corner in the light's
+own colour (--lt-c, from the reading: a colour a light shows is its data) and dark
+when off. A tile has the name (click to rename in place), a mono status, a switch,
+Brightness and White sliders, and round swatches: the three whites are tokens
+(--lamp-warm, --lamp-white, --lamp-cool), the colours are the light's colour words,
+and the last swatch is a colour wheel (--hue-*) over the browser's own colour
+picker. On the right, Scenes (a button each with dots for its lights; the one put
+on last is lit in --hud; saved ones have a small × that asks first) and Schedule
+(a row per time: switch, time, scene, seven day letters, ×). Nothing here is
+orange: lights never need you.
+
 ### Jarvis (components/jarvis.css)
 The voice of Switchboard: an orb fixed in the bottom-right corner and a panel of
 ink glass above it. Its colour is its own electric cyan (`--jv-*` tokens), the
@@ -656,14 +706,21 @@ line for where the pace goes, a faint diagonal for an even pace, a dotted top
 line for the limit, and a pulsing dot for now. A weekly window adds a bar per
 day. Cyan when on track, amber (--warn) when it lands above 85%, orange
 (--accent) only when the pace runs out before the reset, as that needs you. The
-same tones colour the tiny gauges (.u-mini) on a Claude session's bar. On the
+same tones colour the tiny gauges (.u-mini) on a Claude session's bar. Each
+Claude account is its own plan (a personal one and a work one never share a
+line); with more than one, the card calls each by its plan word ("Ultra",
+"Team") and a session's bar starts its gauges with a small outlined tag
+(.u-acct) naming the account it bills: cyan for a personal plan, plain white
+for a work one, never orange. Personal plans come first, then work, in the
+same order every time. On the
 Deck it is one module of the bottom row, compact (short charts, no day bars)
 so the Deck fits one screen; on Now it is the full card under today. The card
 opens the AI plans page.
 
 ### AI plans page (pages/usage.css)
 One screen, never scrolling in a normal window (it stacks below 1100px): a tab
-per plan in the head; the big chart (the card's chart, larger, with % and day
+per plan in the head (each Claude account its own tab, with Rename beside them
+for a name of one's own, typed in place: Enter saves, Esc keeps the old one); the big chart (the card's chart, larger, with % and day
 labels, a dotted line for last window at the same point, and a hover readout
 that follows the pointer) beside the readout (the big %, the forecast line, the
 week's day bars, then reset, landing, pace and room as label-value rows); under
@@ -688,6 +745,20 @@ it earns and the points as mono text, so the number is never a black box. The
 full website dashboard is a fixed four-column map (Analysis, Speed, Fixes;
 Site health, AI search, Tracking; Your numbers, Google), one screen. Orange is
 never used: nothing on a dashboard needs you by itself.
+
+### Client tab (components/client.css)
+A client project's consulting view (Overview | Client | Dashboard). A strip
+of six headline facts in the dashboard's number boxes (Stage, Live, Paid to
+date, Saves them, Retainer, Quotes), then six tiles in two rows that fill the
+window: Open (the pipeline's next step in a cyan-tinted box, clamped to three
+lines with the rest on hover, then each item with a small cyan "who" pill and
+its date), Before and after (name, before muted, after, change; each number's
+date and source on hover), Proof (each owner quote with a cyan rule at its
+left, who, when, how it came, and a flag: Cleared green, Asked amber, Not
+asked plain, Not for publishing red), Timeline (dots on a thin line, the
+go-live dot filled and glowing), Since launch (date, words, source), and Money,
+accounts and links. Read only: Edit dashboard.json and Open folder in the head
+open the source in its own app. Never orange.
 
 ### Dashboard report (components/report.css)
 The report a dashboard prints (lib/dashreport.js): not the HUD but a document

@@ -181,5 +181,9 @@
 .lai-engine-set { justify-content: flex-start; flex-wrap: wrap; }
 .lai-engine-set label { display: inline-flex; align-items: center; gap: var(--sp-2); white-space: nowrap; }
 .lai-engine-set select { max-width: 22rem; }
+/* The local agent's instructions (Settings, Connections, Local AI models). */
+.lai-agent { display: flex; flex-direction: column; gap: var(--sp-2); }
+.lai-agent textarea { width: 100%; resize: vertical; min-height: 4.5em; max-height: 16em; line-height: var(--lh-tight); }
+.lai-agent .lai-row .muted { white-space: normal; }
 .warn-text { color: var(--warn); }
 .feed-list { display: grid; gap: var(--sp-2); }

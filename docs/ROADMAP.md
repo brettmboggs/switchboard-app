@@ -144,13 +144,20 @@ connection has no entry. Remaining: more empty states as pages grow.
   Done Nov 5: local sessions read like a chat (bin/localchat.mjs against the
   model's own server; checked end to end against a stand-in LM Studio server,
   not yet a real model). Codex in the Chat view done Nov 5 (its rollout log;
-  approvals still answered in Terminal). Next: Claude Code or Codex pointed
-  at a local model. Mac and Windows install commands unverified.
+  approvals still answered in Terminal). Claude Code pointed at a local model:
+  decided against (Nov 15, its built-in rules; docs/DECISIONS.md). Mac and
+  Windows install commands unverified.
   Done Nov 13: Switchboard runs the model itself (lib/engine.js, llama-server
   from LM Studio's engines, sized to the card) and owns the card; Jarvis and
   Local AI sessions (Sessions, New session) share it, and Bionic is no longer needed. Next: download
   a model from the page (today LM Studio or Bionic downloads it); Mac and
   Windows engine folders unverified.
+  Done Nov 15: Local AI sessions are the local agent (bin/localagent.mjs):
+  commands in a real terminal, files, web search and pages, documents,
+  to-dos and every Switchboard action, Switchboard's own instructions plus the
+  owner's, asking only before risky steps. Tested end to end on Linux with
+  Qwen3.6 35B A3B. Next: a model picked per session; installing LibreOffice
+  from a button where it is missing; Mac and Windows unverified.
 - Outlook.com and Hotmail: parked (Nov 4). Outlook.com mail has no app
   passwords since 2024, so it needs Microsoft sign-in with personal accounts
   allowed on the Switchboard app (a setting in Microsoft Entra, Brett's), and
@@ -230,6 +237,7 @@ Ordered by how many people they help per hour of work.
 | Home Assistant | Sensors, alerts (freezer, gate, water) | Local REST API, free | M |
 | Weather | Today, frost and storm alerts | Done Nov 3: Open-Meteo forecast, NWS warnings in the US | S |
 | System monitor | How busy this computer is (processor, memory, graphics, network, storage, temperatures, fans, apps) in Settings | Done Nov 4: live page, Linux verified; Mac and Windows unverified. Next: Windows fan and CPU temperature only through a tool the person runs (LibreHardwareMonitor) | M |
+| Lights and fans | Govee lights in the room and the PC's fans and lights, all from Switchboard (Brett, Nov 21): bulbs red at 9:30 pm and warm white otherwise, the PC following them; fan speeds and curves without the BIOS | Govee lights done Nov 21 (LAN control, Jarvis); own Lights page with scenes and a schedule Nov 22. Fan readings by plug done Nov 21 (nct6683 loaded by hand). Next: a button that loads the fan driver at every start; the PC's lights (waiting on how the case's light controller is wired); fan control through the nct6687d driver with safety floors | L |
 | Calendar by voice and Ctrl K | One line adds, moves, renames or cancels an event on a Google calendar ("lunch with Sam fri noon to my calendar"); Jarvis reads the calendar back; Add event always on the Calendar page | Done Nov 10: tried end to end on Brett's Google calendar: added, moved, renamed, cancelled with a yes, all through Jarvis's quick commands; an event made on Google directly reached the board in 22 s. Google read every minute; duplicates from an old link hidden. Next: Google push notifications through the sync service for instant updates | S |
 | Mail tracking | Brett's mail tracker through Switchboard: tracked sends and replies, Inbox, Tracking with opens, clicks and verdicts, "Tracks you" on mail from senders who track you, alerts, Jarvis | Done Nov 10: tried end to end against the tracker Worker run locally (registered, pixel and link answered, a likely-person open with its reasons, a Mailtrack sender caught). Waits for Brett's token for his live tracker. Next: Outlook replies tracked; clean tracked links in received mail; decide whether the tracker's code moves into this repo | M |
 | Books and read aloud | Brett's notes, Nov 10: read archive.org books like a book, bookmarks, highlights, notes, tags, a library, read aloud. Inbox, Reading: free archive.org books on their own scans with an OCR word layer (highlight, note, read from here), Width/Page/Text/Night, shelves and tags, sentence-by-sentence read aloud with Piper (Ryan, American) or the built-in voice, LibriVox audiobooks, a corner player on other pages, Jarvis "continue reading", "read to me" | Done Nov 10: tried on Pride and Prejudice (1927 scan) in a test copy: added, highlighted, noted, read aloud across a page turn, LibriVox chapter played. Next: library, places and notes synced between computers; a PDF or EPUB from disk; keep a whole book offline in one go; highlights out to a Notes page; Jarvis speaking with Piper is a switch, off until Brett picks it | L |
@@ -379,6 +387,12 @@ Open, in order:
 
 ## Done recently
 
+- Notes made from a session (Nov 20, Brett): Make notes page ("(repo) - Notes",
+  shared by the repo's sessions) and a jot line on each session; done notes and
+  answered or brought-in messages leave the list beside it; Jarvis (note_session,
+  "note on the X session: …") and agents (switchboard_add_note) do the same.
+  Next, when wanted: Note it on text selected in a session; files and pinned
+  threads on a session's notes.
 - Granola (Nov 6, Brett's notes): Settings, Connections, Sign in with Granola
   (any plan; an API key on Business); meeting notes from the last 30 days,
   then every new or changed one, come into Notes as pages, in the project of
@@ -636,6 +650,12 @@ Open, in order:
   and weekly windows (and Codex's) as charts on the Deck and Now, where the
   pace lands at reset, the time it would run out, each day's use, and a gauge
   per window on a Claude session's bar. Done; tested with a simulated week.
+- Two Claude accounts kept apart (Nov 24 2026): a personal plan and a work
+  Team plan each have their own windows, history and forecast; a session's bar
+  shows its own account's gauges with its tag; the mixed readings from before
+  were split once by where each session's transcript lives; Rename on the AI
+  plans page; Jarvis answers per account. Done, tested on Linux (the split on
+  a copy of the real data: no line jumps between accounts since Nov 23).
 - Jarvis, from the repo hunt (Nov 8; OpenClaw, nanobot, Leon, OpenJarvis,
   Pipecat, ethanplusai/jarvis): answers in under a second (thinking off,
   streamed sentence by sentence, model warmed on Ctrl+Space, talk over to stop,

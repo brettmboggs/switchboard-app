@@ -5,14 +5,14 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseMeminfo, parseProcStat, groupProcs, parseNvidia, parseVmStat, parseNetDev, parseMacNetstat, readHwmon, parseWindows, sensorName, _parse } from '../lib/sysprobe.js';
+import { parseMeminfo, parseProcStat, groupProcs, parseNvidia, parseVmStat, parseNetDev, parseMacNetstat, readHwmon, parseWindows, sensorName, boardFan, _parse } from '../lib/sysprobe.js';
 import { bottleneck, corePercents, systemSnapshot, diskName } from '../lib/sysmon.js';
 
 const GB = 1073741824;
 
-test('meminfo: total, available, cached and swap in bytes', () => {
+test('meminfo: total, available, what can be given back, and swap in bytes', () => {
   const m = parseMeminfo('MemTotal:       16000000 kB\nMemFree:         1000000 kB\nMemAvailable:    9000000 kB\nCached:          4000000 kB\nSwapTotal:       2000000 kB\nSwapFree:        1500000 kB\n');
-  assert.equal(m.total, 16000000 * 1024); assert.equal(m.avail, 9000000 * 1024); assert.equal(m.cached, 4000000 * 1024);
+  assert.equal(m.total, 16000000 * 1024); assert.equal(m.avail, 9000000 * 1024); assert.equal(m.cached, 8000000 * 1024);   // available minus truly free: page cache, buffers and kernel caches together
   assert.equal(m.swapTotal - m.swapFree, 500000 * 1024);
   assert.equal(parseMeminfo('').total, null);
 });
@@ -108,4 +108,16 @@ test('sensors and disks are named for the part of the computer, not the chip or 
   const GB = 1073741824;
   const say = bottleneck({ cpu: { pct: 1 }, mem: { pct: 1 }, gpus: [], temps: [], apps: [], disks: [{ mount: '/', total: 100 * GB, free: 5 * GB }] });
   assert.equal(say[0].text, 'The main disk has only 5 GB left.');
+});
+
+test('MSI board fan chip: headers by name, empty ones and stray inputs left out', () => {
+  assert.equal(boardFan('nct6687', 1, true).label, 'Processor fan');
+  assert.equal(boardFan('nct6687', 2, true).header, 'PUMP_FAN1');
+  assert.equal(boardFan('nct6687', 5, true).label, 'Case fan 3');
+  assert.equal(boardFan('nct6687', 9, true).skip, true);
+  assert.equal(boardFan('nct6687', 1, false), null);   // another maker wires the chip its own way
+  assert.equal(boardFan('it8688', 1, true), null);
+  assert.equal(sensorName('PECI 0.0', 'nct6687'), 'Processor');
+  assert.equal(sensorName('PCH CHIP', 'nct6687'), 'Chipset');
+  assert.equal(sensorName('Thermistor 15', 'nct6687'), 'Motherboard');
 });

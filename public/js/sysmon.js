@@ -116,7 +116,7 @@ function pushHist(s) {
   const h = MON.hist, add = (a, v) => { a.push(v); if (a.length > HIST) a.shift(); };
   add(h.t, s.at); add(h.cpu, s.cpu.pct); add(h.mem, s.mem.pct);
   add(h.down, s.net ? s.net.down : 0); add(h.up, s.net ? s.net.up : 0);
-  s.gpus.forEach((g, i) => add((h.gpu[i] = h.gpu[i] || []), g.pct ?? 0));
+  s.gpus.forEach((g, i) => add((h.gpu[i] = h.gpu[i] || []), (g.memTotal && g.memUsed != null ? g.memUsed / g.memTotal * 100 : g.pct ?? 0)));   // the card's memory where it reports it: the space a task needs
 }
 const meterRow = (name, val, pct, cls, title = name) => `<div class="mrow"><span class="name" title="${esc(title)}">${esc(name)}</span><span class="val">${esc(val)}</span><div class="meter meter--${cls}"><i style="width:${Math.max(0, Math.min(100, pct)).toFixed(1)}%"></i></div></div>`;
 
@@ -155,7 +155,7 @@ function updateMonitor(s) {
   renderHog(s.hog);
 
   // processor
-  $('cpu-big').innerHTML = `${Math.round(s.cpu.pct)}<small>%</small>`;
+  $('cpu-big').innerHTML = `${Math.round(s.cpu.pct)}<small>% busy</small>`;
   $('cpu-model').textContent = s.cpu.model;
   $('cpu-facts').innerHTML = `<span title="${s.cpu.count} threads"><b>${s.cpu.count}</b> processor cores</span>${s.cpu.mhz ? `<span><b>${(s.cpu.mhz / 1000).toFixed(1)}</b> GHz</span>` : ''}${s.cpu.load != null ? `<span title="Load average ${s.cpu.load.toFixed(2)}: how many tasks were waiting for the processor, over the last minute">workload <b>${s.cpu.load.toFixed(2)}</b></span>` : ''}`;
   drawChart('cpu-chart', [MON.hist.cpu], 100, pctFmt, 'Processor');
@@ -164,7 +164,7 @@ function updateMonitor(s) {
   s.cpu.cores.forEach((p, i) => { const b = cores.children[i]; b.style.height = Math.max(4, p) + '%'; b.className = heat(p); b.title = `Core ${i + 1}: ${Math.round(p)}%`; });
 
   // memory
-  $('mem-big').innerHTML = `${Math.round(s.mem.pct)}<small>%</small>`;
+  $('mem-big').innerHTML = `${Math.round(s.mem.pct)}<small>% in use</small>`;
   $('mem-aside').textContent = `${fmtB(s.mem.used)} of ${fmtB(s.mem.total)}`;
   $('mem-facts').innerHTML = `<span><b>${fmtB(s.mem.avail)}</b> available</span>${s.mem.swapUsed > 1048576 ? `<span><b>${fmtB(s.mem.swapUsed)}</b> on disk</span>` : ''}`;
   drawChart('mem-chart', [MON.hist.mem], 100, pctFmt, 'Memory');
@@ -188,8 +188,8 @@ function updateMonitor(s) {
   $('temp-aside').textContent = temps.length ? `hottest ${Math.round(temps[0].c)}°C` : '';
   $('mon-temps').innerHTML = temps.map((t) => meterRow(t.name, Math.round(t.c) + '°C', (t.c - 20) / 80 * 100, t.c >= 85 ? 'hi' : t.c >= 70 ? 'mid' : 'lo', sensorRaw(t))).join('') || '<p class="mon-note">No temperature readings on this computer.</p>';
   const fans = s.fans.slice(0, 8), fmax = Math.max(3000, ...fans.map((f) => f.rpm * 1.15));
-  $('fan-aside').textContent = fans.length ? `${fans.length} spinning` : '';
-  $('mon-fans').innerHTML = fans.map((f) => `<div class="fanrow"><div class="dial" style="--pct:${Math.min(100, f.rpm / fmax * 100)}"><b>${Math.round(f.rpm)}</b></div><span class="mon-note">${esc(f.label)}<br>rpm</span></div>`).join('') || '<p class="mon-note">No fan readings.</p>';
+  $('fan-aside').textContent = fans.length ? `${fans.filter((x) => x.rpm > 0).length} spinning` : '';
+  $('mon-fans').innerHTML = fans.map((f) => `<div class="fanrow" title="${esc(f.header ? `Plugged into ${f.header} on the motherboard` : f.label)}"><div class="dial" style="--pct:${Math.min(100, f.rpm / fmax * 100)}"><b>${Math.round(f.rpm)}</b></div><span class="mon-note">${esc(f.label)}<br>rpm</span></div>`).join('') || '<p class="mon-note">No fan readings.</p>';
   $('mon-notes').innerHTML = s.notes.map((n) => `<p class="mon-note">${esc(n)}</p>`).join('');
 
   renderApps(s);
@@ -202,14 +202,17 @@ function updateGpus(s) {
     box.innerHTML = s.gpus.length ? s.gpus.map((g, i) => `<section class="card res" aria-label="Graphics ${i + 1}">
       <div class="res-head"><h3>Graphics</h3><span class="aside" id="gpu-name-${i}"></span></div>
       <div class="res-nums"><div><span class="big" id="gpu-big-${i}">–</span></div><div class="facts" id="gpu-facts-${i}"></div></div>
-      ${chartHtml('gpu-chart-' + i, 's-ok', 'Graphics use')}<div id="gpu-mem-${i}"></div></section>`).join('')
+      ${chartHtml('gpu-chart-' + i, 's-ok', 'Video memory in use')}<div id="gpu-mem-${i}"></div></section>`).join('')
       : `<section class="card res" aria-label="Graphics"><div class="res-head"><h3>Graphics</h3></div><p class="mon-note">No graphics readings on this computer. NVIDIA cards report through the driver; on Windows other cards report their activity; on a Mac, Apple graphics do.</p></section>`;
   }
   s.gpus.forEach((g, i) => {
     $('gpu-name-' + i).textContent = g.name;
-    $('gpu-big-' + i).innerHTML = g.pct == null ? '–' : `${Math.round(g.pct)}<small>%</small>`;
-    $('gpu-facts-' + i).innerHTML = [g.temp != null ? `<span><b>${Math.round(g.temp)}</b>°C</span>` : '', g.fanPct ? `<span>fan <b>${Math.round(g.fanPct)}</b>%</span>` : '', g.watts != null ? `<span><b>${g.watts.toFixed(0)}</b> W</span>` : ''].join('');
-    drawChart('gpu-chart-' + i, [MON.hist.gpu[i] || []], 100, pctFmt, 'Graphics');
+    // The headline is the room left on the card (Nov 21 2026): whether the next
+    // task fits is decided by free video memory, not by how busy the chip is.
+    const vram = g.memTotal && g.memUsed != null;
+    $('gpu-big-' + i).innerHTML = vram ? `${fmtB(g.memTotal - g.memUsed).replace(' ', '<small> ')} free</small>` : g.pct == null ? '–' : `${Math.round(g.pct)}<small>% busy</small>`;
+    $('gpu-facts-' + i).innerHTML = [vram ? `<span>of <b>${fmtB(g.memTotal)}</b></span>` : '', vram && g.pct != null ? `<span><b>${Math.round(g.pct)}</b>% busy</span>` : '',g.temp != null ? `<span><b>${Math.round(g.temp)}</b>°C</span>` : '', g.fanPct ? `<span>fan <b>${Math.round(g.fanPct)}</b>%</span>` : '', g.watts != null ? `<span><b>${g.watts.toFixed(0)}</b> W</span>` : ''].join('');
+    drawChart('gpu-chart-' + i, [MON.hist.gpu[i] || []], 100, pctFmt, vram ? 'Video memory' : 'Graphics');
     $('gpu-mem-' + i).innerHTML = g.memUsed != null ? (g.memTotal ? meterRow('Video memory', `${fmtB(g.memUsed)} of ${fmtB(g.memTotal)}`, g.memUsed / g.memTotal * 100, heat(g.memUsed / g.memTotal * 100)) : `<p class="mon-note">Video memory in use: ${fmtB(g.memUsed)}</p>`) : '';
   });
 }

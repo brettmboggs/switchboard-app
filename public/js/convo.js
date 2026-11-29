@@ -141,6 +141,10 @@ function mountConvo(x) {
 
 function unmountConvo() {
   clearTimeout(CV.timer);
+  // Opened, read and left: gone through, so it stops waiting on you until something new
+  // comes in (db.js isCleared). Nothing changes in Gmail or Outlook.
+  const k = CV.key;
+  if (CV.loaded && [...(S?.threads || []), ...(S?.email || [])].some((t) => t.key === k)) api('/api/clear', { key: k }).catch(() => {});
   CV = null;
   const host = $('convo');
   host.hidden = true; host.innerHTML = '';

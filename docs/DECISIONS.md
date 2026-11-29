@@ -646,8 +646,11 @@ Chosen: Google's own Calendar API with its loopback sign-in for desktop apps
 (PKCE), plain fetch, no client library (lib/google.js): one button, Google's page
 in a browser tab, a refresh token kept locked like the other tokens, the account's
 calendars ticked in Settings. Rejected: a private ICS link (read only), and CalDAV
-(Google allows it only with the same sign-in, so it adds nothing). One Google
-account for now. The client id is in lib/product.js like the Microsoft one; the
+(Google allows it only with the same sign-in, so it adds nothing). Any number
+of Google accounts since Nov 24 (Brett: a work Google Workspace calendar beside
+the personal one): each saved calendar names its account, one with none means
+the first, and Sign out drops only that account's calendars. Chosen over a
+second copy of the whole connection, which would have doubled every route. The client id is in lib/product.js like the Microsoft one; the
 client secret that Google issues to desktop apps is not confidential by Google's
 own guidance, but it is kept out of the repository (a file in ~/.config/switchboard,
 or an environment variable) until we decide how a release carries it. Until the
@@ -1608,3 +1611,176 @@ with / ! or ? stays a paste, since typed it opens Claude's menus. Other agents
 keep the paste: Ctrl+J may send in them. Ctrl+V in a Claude terminal is the
 browser's paste, not the ^V key: ^V had Claude Code read the clipboard itself
 and fold the text. A clipboard holding only a picture still sends ^V.
+
+Nov 20 2026: past 30 lines or 3000 characters it is one paste again. Typed, a
+long paste took minutes to go in (pieces 30 ms apart, each line its own
+keystroke); Brett wanted it to land at once, as in any other app. Claude Code
+shows a big paste folded, which is what it is for; the text it gets is whole.
+
+Confidential Local AI chats (Nov 13 2026) live in a folder of their own
+(chats/private) that the backup tool is told to skip, rather than a flag in the
+database: backup tools exclude by path, so a folder is the one thing Déjà Dup
+and Time Machine can both honour. bin/localchat.mjs writes its log by path, so
+marking an open chat leaves a symlink at the old path instead of restarting the
+chat; backups copy the link, not its target. Deleting wipes (zeros, fsync,
+remove) every chat, not only confidential ones: a deleted chat should be gone
+whatever it was marked. Old backups made before a chat was marked are left to
+expire by Déjà Dup's own age limit (Brett's choice), not pruned by Switchboard.
+
+## The local agent is Switchboard's own harness, not Claude Code on Qwen (Nov 15 2026)
+
+Brett wanted his local model to "do everything my claude can". Claude Code can
+run against llama-server (it speaks Anthropic's /v1/messages), but it sends its
+built-in instructions, rules about what to refuse included, at every step, and
+those are what blocked his work on his own devices: Qwen would have followed
+them too. So bin/localagent.mjs is Switchboard's own: a short opening of its
+own (lib/agentprompt.js) and the owner's instructions from Settings (the
+engine's `system` setting, which nothing used before). Its tools take Claude
+Code's names and inputs so lib/transcript.js and the Chat view read its log
+unchanged, and its yes-or-no is drawn like Claude Code's so lib/agentmenu.js
+shows it as buttons with no new page code.
+
+- Ask only for risky steps (Brett's choice): a pattern list over the whole
+  command (lib/agentrisk.js), so the same words inside ssh or adb count. It is
+  a net for mistakes, not a sandbox; a sandbox would stop the device work it is
+  for. Writes inside the home and temp folders go ahead.
+- Commands run in a pty of their own, not a pipe: sudo, ssh and serial
+  consoles need a terminal, and the person types into it in the session.
+- The file tools, grep and glob are plain Node rather than ripgrep or grep, so
+  they behave the same on every computer and need nothing installed.
+- Web search uses DuckDuckGo's HTML page: free and keyless (no paid services).
+  It can be turned away without notice; the agent then reads pages directly.
+- Documents go through LibreOffice when it is installed, rather than a new npm
+  package for Word files (eight dependencies, each with one job). Without it,
+  the agent says so and can make HTML or Markdown; installing LibreOffice is
+  left to the person or the agent, since it needs sudo.
+- 32k of memory, not 64k: the opening and tools are about 2k tokens (Claude
+  Code's are about 20k), so the fast setting fits; long jobs shrink old output
+  and then summarize (lib/agentmemory.js).
+- The agent tells Switchboard its state (/api/ai/agent/state), held in memory
+  only and said again every 20 seconds, so a restarted Switchboard catches up.
+
+## The local agent shows its memory and speed (Nov 15 2026)
+
+Brett: "right now im working blind". The meter is a line under the prompt, not a pinned bottom row: a scroll region would fight the full-screen programs its commands run in the same terminal, and lib/agentmenu.js reads the screen. The sizes are the agent's estimate scaled by the server's real prompt count after each step, so /usage, the status line and the summary point all use one number. Speeds come from llama.cpp's per-reply timings; the Local AI card's averages come from /metrics totals, because its per-second gauges reset on every read. Engine connections that reset before an answer starts are asked again once, in lib/engine.js and in the agent.
+
+## The local agent keeps going through hiccups (Nov 15 2026)
+
+Brett: "i need this model to run always. no matter what". A dropped connection had ended a job with a message promising a retry that never came, and restarting Switchboard took the model down with the service. Now every model call goes through one patient loop (lib/agentrecover.js says which failures to wait out, which mean "summarize", which to stop on), a watchdog asks again when the model goes quiet, a reopened job carries on by itself unless the user had stopped it, and on Linux the model runs in its own systemd scope as tmux does. The hour limit on retrying is there so a model that is truly gone (deleted, the card taken by something else) ends in plain words instead of waiting forever.
+
+## The local agent's handoff carries the essentials word for word (Nov 15 2026)
+
+Brett wanted a protocol for when memory fills. A summary alone drifts over hours (a summary of a summary), so the user's requests, the to-do list and the agent's own notes (the Note tool) are read back from the whole log at every handoff and attached verbatim, and the model's note builds on the last one instead of starting over. The notes live in the chat's own log, not a separate file, so deleting, the 30-day wipe and Confidential cover them with no new paths. Memory can also grow: the model reloads at the next size, which pushes more of it off the card, so it is a choice in the chat (Brett: "a button to extend memory or compact"), with growing once as the unattended default, and it is never saved: the next load after an unload is the usual size.
+
+## Client tab reads the consulting folder (Nov 18 2026)
+
+Brett wanted each client project to show the consulting side (stage, before
+and after scores, owner quotes, outcomes, money, accounts, milestones) without
+hunting through notes. The facts already live in his consulting repo, which
+his client sessions and a Monday routine keep current, so Switchboard reads it
+rather than keeping a second copy: clients/<slug>/dashboard.json for the
+structured facts (markdown tables were too loose to parse reliably), PIPELINE.md
+for stage and next step, the markdown beside them as linked notes. The tab is
+read only; changes go in the files (Edit dashboard.json opens it). A project
+finds its folder by dashboard.json's "switchboard", else by name. Separate from
+the Dashboard tab, which measures a website from outside.
+
+## Notes made from a session are notebook pages (Nov 20 2026)
+
+Brett: sessions should have an intuitive way to add notes, "create new notes
+also if they don't exist", all doable by Jarvis. A session's notes are ordinary
+pages (lib/sessionnotes.js), not a separate store: they sync, search and open
+like any page, and they land in the session's project tied to its repo
+(lib/belongs.js), so they outlive the session and show beside the repo's later
+sessions and to its agents (switchboard_notes). A small table only remembers
+which pages a session made, so the jot line knows where to write: its newest
+page, made on the first jot. Jots are checkboxes, so a note can be ticked off.
+Same day, Brett: the page is "<repo> - Notes", one per repo and project,
+shared by every session in it (found by title, so Ctrl K note reaches it), made
+by one button while the repo has none. Beside a session only what is open
+shows: notes with every checkbox ticked, and conversations whose last word is
+Brett's or that he brought in with Add, leave the list (until they write again).
+
+
+**Inbox: read is handled (Nov 21 2026).** An email or Outlook conversation waits
+on Brett only while its newest message is unread; reading it anywhere, or opening
+it here and leaving, takes it off Business and Personal until something new comes
+in. "Last word was theirs" alone kept answered and read mail waiting for days
+(a "thanks" after his reply). Answered ones stay findable under Replied for 7
+days. Calendar invitations never wait: the calendar holds them. Texts still wait
+until answered or Done.
+
+**System monitor: the graphics card leads with free video memory (Nov 21 2026).**
+Whether the next task (a model, a render) fits is decided by the room left on the
+card, so that is its big number and its chart; how busy the chip is stays as a
+small reading beside it.
+
+**Lights: Govee over the home network, not the cloud (Nov 21 2026).** Govee's
+LAN control (UDP, turned on per light in the Govee app) needs no account, key or
+internet, and Brett does not trust Govee with more than the lights need; its cloud
+API would. The cost is a firewall opening for UDP 4002 from the lights' addresses,
+which Brett ran himself with pkexec. The PC's own lights are a separate piece:
+the case's light controller (M and C buttons) did not hand over to the board when
+M was held, so whether software can reach them waits on its cabling.
+
+**Lights get their own page, scenes and a schedule (Nov 22 2026).** Brett: the
+card was responsive but "not deep enough, not intuitive", and "it doesnt belong
+there. its not a system setting". So Lights is a page on the rail, with every
+control per light. Scenes built in are fixed (Day, Evening, Night, Off) so the
+voice words always mean the same thing; saved scenes keep each light's own look.
+The schedule runs in Switchboard, not in the bulbs: Govee's LAN control has no
+timers, and its app's timers need its cloud. Both seeded times start off, because
+the Govee app already turns the lights red at 9:30 and two schedules fighting would
+be confusing; whichever runs last wins, which the page says.
+
+## Each Claude account is its own plan, found from the transcript's folder (Nov 24 2026)
+Brett has a personal Claude plan and a work Team plan, and both sessions' status
+lines posted to one line of readings, so the card and every session's gauges
+jumped between 36% and 8%. Each reading now goes to an account, claude-<8 hex>
+(a hash of the account and organization ids), found from the setup folder the
+session runs under: Claude Code's status JSON carries transcript_path, which
+always sits in <setup folder>/projects/, and that folder's .claude.json (or
+~/.claude.json for the default ~/.claude) names the account. That beat adding
+CLAUDE_CONFIG_DIR to bin/statusline.sh: nothing to reinstall, and it works for a
+session started anywhere, in or out of Switchboard's terminals. Only the ids, plan
+and organization name are read, never the token; names live in settings
+(usage.accounts), not in the code. The readings from before were split once at
+start (usage.split): by the folder holding each session's transcript, else by
+the window they share, else the default account; window summaries were made
+again from the readings.
+
+Nov 25 2026: a message to a working Claude Code session is typed straight in,
+as in its own terminal (it waits greyed out and is read at the next step),
+instead of waiting in Switchboard's queue for the turn to end, and nothing but
+Stop or Ctrl+Enter / Stop and send presses Esc. It goes in only when the screen
+shows no question (lib/agentmenu.js), since typed keys would answer one; then,
+and in sessions without tmux whose screen cannot be read, it queues as before.
+A message written while a question is up no longer answers No: that ended the
+turn. The chat holds still under a drag selection and scrolls at its edges.
+
+**Calm replaces the HUD; the Chrome window stays (Nov 27 2026).** Brett found
+the HUD "a little too Tron" and asked for a frosted, see-through window. On
+his Linux Mint (Cinnamon, X11) no app can blur what is behind its window (the
+window manager has no blur-behind), and only the app's own WebKitGTK window
+could be see-through at all, which is the one that lagged on his NVIDIA card.
+He chose to keep the Chrome app window and take the look instead: smoky
+graphite panels, soft corners, plain labels, no glow, like the big desktop
+apps. Done as a re-skin (token values and the hud.css layer) so no page's
+layout or controls moved. Real frosted glass stays possible later on Mac and
+Windows 11, which have it built in.
+Later the same day Brett said that was "a gray skin", not a redo, and called
+the Deck's core "a big ugly Jarvis". So the frame changed: the ring across the
+top became a sidebar down the left (the shape of ChatGPT, Claude and most
+desktop apps, and a project list that is always visible instead of a
+drop-down), and Home became a greeting, an Ask Jarvis bar and one grid of
+cards. Jarvis's core canvas is gone; his orb in the sidebar already shows
+listening, thinking and speaking on every page. The Projects card left Home
+because the sidebar lists every project with what needs you in each. The
+address stays #deck so links and Jarvis's "go home" keep working.
+
+**Separate Claude setups per folder are a setting (Nov 28 2026).** Which
+folders run Claude under their own setup (a client's company account, with its
+own login and memories) was a map written in lib/terminals.js. It moved to the
+`claudeConfigDirs` setting so no one's folder or client name ships in the
+public copy; transcripts are looked for in `~/.claude` and then any
+`~/.claude-<name>` folder, so nothing needs listing twice.

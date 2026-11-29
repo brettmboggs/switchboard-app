@@ -75,11 +75,14 @@ function useDays(w) {
   }).join('')}</div>`;
 }
 
+// More than one Claude account heard from: each is then called by its plan ("Ultra", "Team").
+const useManyClaude = () => (S.usage || []).filter((x) => /^claude/.test(x.id)).length > 1;
+
 function useWindow(p, w) {
   const tone = w.state === 'over' || w.state === 'out' ? 'hot' : w.state === 'tight' ? 'warn' : 'ok';
   const pace = w.pct - w.even;
   return `<div class="u-win u-win--${tone}">
-    <div class="u-head"><span class="u-name"><b>${esc(p.name)}</b> ${esc(useName(w))}</span><span class="u-reset">resets ${esc(useReset(w.resetsAt))}</span></div>
+    <div class="u-head"><span class="u-name" title="${esc(p.name)}"><b>${esc((useManyClaude() ? p.tag : p.short) || p.name)}</b> ${esc(useName(w))}</span><span class="u-reset">resets ${esc(useReset(w.resetsAt))}</span></div>
     <div class="u-read"><span class="u-pct">${Math.round(w.pct)}<small>%</small></span><span class="u-pace" title="Compared with using it evenly to the reset">${w.reset ? '' : Math.abs(pace) < 3 ? 'even pace' : pace > 0 ? `${Math.round(pace)}% ahead of even` : `${Math.round(-pace)}% under even`}</span></div>
     <div class="u-plot">${useChart(w, p.id + '-' + w.id)}</div>
     ${useDays(w)}
@@ -92,7 +95,7 @@ function usageCard(where = 'now') {
   // A plan that used nothing all week (a free Codex, say) stays out of the way until it is used.
   const plans = (S.usage || []).filter((p, _, all) => all.length === 1 || p.windows.some((w) => w.pct > 0 || w.points.some((q) => q[1] > 0)));
   const open = !window.WEB && plans.length;   // the card opens the AI plans page (usagepage.js)
-  const head = `<div class="u-top"><span class="u-title">AI plans</span><span class="grow"></span>${plans.length ? `<span class="u-asof">${Date.now() - plans[0].at > 3600e3 ? 'as of ' + esc(since(plans[0].at)) : 'live'}</span>` : ''}${open ? '<span class="mod-go" aria-hidden="true">↗</span>' : ''}</div>`;
+  const head = `<div class="u-top"><span class="u-title">AI plans</span><span class="grow"></span>${plans.length ? `<span class="u-asof">${Date.now() - Math.max(...plans.map((p) => p.at)) > 3600e3 ? 'as of ' + esc(since(Math.max(...plans.map((p) => p.at)))) : 'live'}</span>` : ''}${open ? '<span class="mod-go" aria-hidden="true">↗</span>' : ''}</div>`;
   const body = plans.length
     ? `<div class="u-wins">${plans.flatMap((p) => p.windows.map((w) => useWindow(p, w))).join('')}</div>`
     : '<p class="u-quiet">Your plan limits show here once a Claude Code session is running: how much is used, when it resets, and whether the pace lasts.</p>';
@@ -101,12 +104,15 @@ function usageCard(where = 'now') {
 }
 
 // The same limits as a tiny gauge per window, for a Claude Code session's bar
-// on Sessions: "5h ▰▰▱ 82%  wk ▰▱▱ 48%", coloured as on the card.
+// on Sessions: "5h ▰▰▱ 82%  wk ▰▱▱ 48%", coloured as on the card: the limits of
+// the account that session runs under. With more than one Claude account, the
+// account's tag ("Ultra", "Team") goes first, so it is plain which one it bills.
 function usageChip(provider) {
   const p = (S.usage || []).find((x) => x.id === provider);
   if (!p) return '';
   const short = (w) => (w.len <= 6 * 3600e3 ? '5h' : w.len <= 8 * 86400e3 ? 'wk' : 'mo');
-  return `<span class="u-chip" title="${esc(p.windows.map((w) => `${p.name} ${useName(w).toLowerCase()}: ${Math.round(w.pct)}% used, resets ${useReset(w.resetsAt)}. ${useLine(w)}`).join('\n'))}">${p.windows.filter((w) => !/opus|sonnet/.test(w.id)).map((w) => {
+  const tag = useManyClaude() ? `<span class="u-acct${p.work ? ' u-acct--work' : ''}">${esc(p.tag || p.short || p.name)}</span>` : '';
+  return `<span class="u-chip" title="${esc(p.windows.map((w) => `${p.name} ${useName(w).toLowerCase()}: ${Math.round(w.pct)}% used, resets ${useReset(w.resetsAt)}. ${useLine(w)}`).join('\n'))}">${tag}${p.windows.filter((w) => !/opus|sonnet/.test(w.id)).map((w) => {
     const tone = w.state === 'over' || w.state === 'out' ? 'hot' : w.state === 'tight' ? 'warn' : 'ok';
     return `<span class="u-mini u-win--${tone}"><b>${short(w)}</b><span class="u-gauge"><i style="width: ${Math.min(100, w.pct).toFixed(0)}%"></i><em style="left: ${Math.min(100, w.even)}%"></em></span>${Math.round(w.pct)}%</span>`;
   }).join('')}</span>`;

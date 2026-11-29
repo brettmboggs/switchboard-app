@@ -45,12 +45,13 @@ changes as unverified until someone runs them.
   process name; never start a real agent session from a test copy.
 - Licence: Fair Source (FSL-1.1-MIT). Outside contributions are signed off
   (CONTRIBUTING.md) so the project can relicense later.
-- Design: docs/DESIGN.md is the system. The HUD (since Nov 8 2026, dark
-  only): deep navy glass on a faint grid, electric cyan (--hud) for the
-  interface, signal orange #FF4F00 for "needs you" only, white text kept
-  plainly readable; faces shipped in public/fonts (Space Grotesk for display,
-  Public Sans for body, JetBrains Mono for readouts and the terminal); the
-  HUD layer in public/css/hud.css loads last; tokens in
+- Design: docs/DESIGN.md is the system. Calm (since Nov 27 2026, dark
+  only, replacing the Nov 8 HUD): smoky graphite panels with soft corners and
+  quiet shadows, no glow or grid, a soft blue (--hud) for focus and live
+  things, signal orange #FF4F00 for "needs you" only, white text kept plainly
+  readable; faces shipped in public/fonts (Public Sans for display and body,
+  JetBrains Mono for readouts and the terminal); the layer in
+  public/css/hud.css loads after the components; tokens in
   public/css/tokens.css, components in public/css/components. No hex, px size
   or radius outside tokens.css; a new component gets its own file and a
   paragraph in DESIGN.md. Orange means "needs you" and nothing else.

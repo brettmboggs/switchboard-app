@@ -1,0 +1,66 @@
+/* The sidebar (Nov 27 2026, replacing the ring across the top): one quiet
+   column down the left, like the big desktop apps. The wordmark with Jarvis's
+   small orb and What's new, Search or add, what needs you, the pages (each
+   with its icon), every project always listed, and at the foot anything
+   broken, Update, Install, Windows, Check now and Settings. Nothing hidden:
+   the same contents the ring had. Loaded after hud.css; layout.css gives the
+   column, this file its look. */
+:root { --ring-h: 0px; }   /* older height sums subtract the ring; there is none now */
+
+.rail { background: var(--bg-sidebar); border-right: 1px solid var(--border-faint); padding: var(--sp-3) var(--sp-3) var(--sp-3); gap: 1px; }
+.rail-top { padding: var(--sp-1) var(--sp-1) var(--sp-3) var(--sp-2); flex-wrap: wrap; row-gap: var(--sp-1); }
+.rail .mark { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--fg); text-decoration: none; font: 650 var(--fs-md) var(--font-body); letter-spacing: -.01em; }
+.rail .mark .mark-sym { width: 1.35em; height: 1.1em; color: var(--fg); }
+.ring-jarvis { display: inline-flex; margin-left: auto; }
+.ring-jarvis .jv-orb { position: relative; right: auto; bottom: auto; width: var(--sb-orb); height: var(--sb-orb); }
+.ring-jarvis .jv-orb::before { inset: calc(-1 * var(--sp-1)); }
+.ring-jarvis .jv-orb::after { inset: calc(-1 * var(--sp-1)); }
+.whatsnew { flex-basis: 100%; padding-left: calc(1.35em + var(--sp-2)); }
+
+/* Search or add: a soft field; what needs you: a quiet row that turns orange */
+.rail .cmd { background: var(--bg-surface); border: 1px solid var(--border-soft); border-radius: var(--r-md); color: var(--fg-muted); margin-bottom: var(--sp-1); transition: border-color .15s, background-color .15s; }
+.rail .cmd:hover { border-color: var(--border); background: var(--bg-raised); }
+.rail .cmd svg, .sb-ico { width: var(--sb-ico); height: var(--sb-ico); flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.rail .needs { border-radius: var(--r-md); margin-bottom: var(--sp-3); }
+
+/* the pages: an icon, the name, a count at the right */
+.rail .pages { display: grid; gap: 1px; margin: 0 0 var(--sp-2); }
+.rail .page-link { gap: var(--sp-3); padding: var(--sp-2) var(--sp-2); font-size: var(--fs-base); font-weight: 500; color: var(--fg-soft); border-radius: var(--r-sm); transition: background-color .12s, color .12s; }
+.rail .page-link .sb-ico { color: var(--fg-muted); transition: color .12s; }
+.rail .page-link:hover { background: var(--bg-hover); color: var(--fg); }
+.rail .page-link:hover .sb-ico { color: var(--fg); }
+html .rail .page-link[aria-current="page"] { background: var(--bg-selected); color: var(--fg); font-weight: 600; box-shadow: none; }
+.rail .page-link[aria-current="page"] .sb-ico { color: var(--fg); }
+.rail .page-link .n { font-family: var(--font-body); font-size: var(--fs-xs); font-weight: 600; color: var(--accent-text); }
+
+/* projects: always listed under the pages, like recent chats */
+.rail-projects { display: grid; gap: 1px; min-height: 0; }
+.rail h3 { margin: var(--sp-4) var(--sp-2) var(--sp-1); font: 600 var(--fs-xs) var(--font-body); color: var(--fg-muted); letter-spacing: 0; text-transform: none; opacity: 1; }
+.rail .space { padding: calc(var(--sp-1) * 1.5) var(--sp-2); font-size: var(--fs-base); color: var(--fg-soft); border-radius: var(--r-sm); gap: var(--sp-3); }
+.rail .space:hover { background: var(--bg-hover); color: var(--fg); }
+html .rail .space[aria-current="page"], html .rail .space[aria-pressed="true"] { background: var(--bg-selected); color: var(--fg); box-shadow: none; }
+.rail .space .dot { width: 7px; height: 7px; }
+.rail .space .n { font-family: var(--font-body); font-weight: 600; }
+
+/* the foot */
+.rail-foot { border-top: 1px solid var(--border-faint); padding-top: var(--sp-3); }
+.rail-tool { border-radius: var(--r-sm); }
+
+/* Jarvis's panel drops from his orb at the top of the sidebar */
+.jv-panel { top: var(--sp-8); bottom: auto; left: calc(var(--rail-w) - var(--sp-3)); right: auto; }
+
+/* Notes: the formatting bar and the page list stay at the top as you scroll */
+.ed-bar, .nb-side { top: var(--sp-2); }
+.nb-side { max-height: calc(100vh / var(--zoom, 1) - var(--sp-6)); }
+
+/* the zoom between a Home card and its page */
+::view-transition-group(*) { animation-duration: .38s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .22s; }
+
+/* a page arriving: its contents settle up into place (nav.js adds .enter on a page change only) */
+.page.enter > * { animation: sb-rise .28s cubic-bezier(.2, .8, .2, 1) both; }
+.page.enter > *:nth-child(2) { animation-delay: .03s; }
+.page.enter > *:nth-child(3) { animation-delay: .06s; }
+.page.enter > *:nth-child(n+4) { animation-delay: .09s; }
+@keyframes sb-rise { from { opacity: 0; transform: translateY(var(--sp-2)); } }
+@media (prefers-reduced-motion: reduce) { .page.enter > * { animation: none; } }

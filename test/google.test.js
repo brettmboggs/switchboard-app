@@ -15,9 +15,9 @@ const fake = createServer(async (req, res) => {
   seen.push({ method: req.method, url: req.url, auth: req.headers.authorization, body });
   const json = (o, code = 200) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
   if (req.url === '/token') {
-    const p = new URLSearchParams(body);
-    const id_token = 'x.' + Buffer.from(JSON.stringify({ email: 'me@example.com' })).toString('base64url') + '.y';
-    return json({ access_token: 'access-1', expires_in: 3600, refresh_token: p.get('grant_type') === 'authorization_code' ? 'refresh-1' : undefined, id_token });
+    const p = new URLSearchParams(body), work = p.get('code') === 'work-code' || p.get('refresh_token') === 'refresh-work';
+    const id_token = 'x.' + Buffer.from(JSON.stringify({ email: work ? 'me@work.example' : 'me@example.com' })).toString('base64url') + '.y';
+    return json({ access_token: work ? 'access-work' : 'access-1', expires_in: 3600, refresh_token: p.get('grant_type') === 'authorization_code' ? (work ? 'refresh-work' : 'refresh-1') : undefined, id_token });
   }
   if (unauthorized && req.url.startsWith('/users')) return json({ error: { message: 'bad' } }, 401);
   if (req.url.startsWith('/users/me/calendarList')) return json({ items: [{ id: 'me@example.com', summary: 'Me', accessRole: 'owner', primary: true, backgroundColor: '#123456' }, { id: 'holidays', summary: 'Holidays', accessRole: 'reader' }] });
@@ -82,6 +82,21 @@ test('add, change and delete send what the person typed, nothing else', async ()
   assert.deepEqual(JSON.parse(patch.body).end, { date: '2030-10-07' }, 'an all-day event ends the next day at the earliest');
   assert.deepEqual(await g.deleteGoogleEvent(cal, 'e1'), { ok: true });
   assert.equal(seen.findLast((x) => x.method === 'DELETE').url.endsWith('/events/e1'), true);
+});
+
+test('a second (work) account signs in beside the first, and each calendar uses its own account', async () => {
+  const s = new URL(g.startGoogleSignIn(4747).url);
+  assert.match(s.searchParams.get('prompt'), /select_account/, 'Google lets the person pick or add an account');
+  assert.equal(new URL(g.startGoogleSignIn(4747, { email: 'me@work.example' }).url).searchParams.get('login_hint'), 'me@work.example');
+  assert.deepEqual(await g.finishGoogleSignIn({ state: s.searchParams.get('state'), code: 'work-code' }), { ok: true, email: 'me@work.example' });
+  assert.deepEqual(g.googleAccounts().map((a) => a.email), ['me@example.com', 'me@work.example']);
+  assert.equal(g.googleAccount().email, 'me@example.com', 'the first stays first');
+  await g.googleEvents({ calendarId: 'me@example.com', account: 'me@work.example' }, 0, 1);
+  assert.equal(seen.findLast((x) => x.url.includes('/events')).auth, 'Bearer access-work');
+  await g.googleEvents({ calendarId: 'me@example.com' }, 0, 1);
+  assert.equal(seen.findLast((x) => x.url.includes('/events')).auth, 'Bearer access-1', 'a calendar saved before accounts were named uses the first');
+  g.googleDisconnect('me@work.example');
+  assert.deepEqual(g.googleAccounts().map((a) => a.email), ['me@example.com'], 'signing one out keeps the other');
 });
 
 test('when Google stops accepting the sign-in it says to sign in again; Sign out forgets the token', async () => {

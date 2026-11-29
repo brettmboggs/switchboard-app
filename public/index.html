@@ -33,9 +33,11 @@
 <link rel="stylesheet" href="/css/components/team.css">
 <link rel="stylesheet" href="/css/components/teamchat.css">
 <link rel="stylesheet" href="/css/components/dashboard.css">
+<link rel="stylesheet" href="/css/components/client.css">
 <link rel="stylesheet" href="/css/components/web.css">
 <link rel="stylesheet" href="/css/components/jarvis.css">
 <link rel="stylesheet" href="/css/components/usage.css">
+<link rel="stylesheet" href="/css/components/lights.css">
 <link rel="stylesheet" href="/css/pages/now.css">
 <link rel="stylesheet" href="/css/pages/rundown.css">
 <link rel="stylesheet" href="/css/pages/sessions.css">
@@ -50,7 +52,7 @@
 <link rel="stylesheet" href="/css/pages/usage.css">
 <link rel="stylesheet" href="/css/brand.css">
 <link rel="stylesheet" href="/css/hud.css">
-<link rel="stylesheet" href="/css/ring.css">
+<link rel="stylesheet" href="/css/sidebar.css">
 <link rel="stylesheet" href="/css/pages/deck.css">
 </head>
 <body>
@@ -64,10 +66,10 @@
       <span class="ring-jarvis" id="ring-jarvis"></span>
       <button class="whatsnew" id="whatsnew" type="button" hidden>What's new</button>
     </div>
-    <button class="cmd" id="open-cmd" type="button"><span>Search or add…</span><kbd>Ctrl K</kbd></button>
+    <button class="cmd" id="open-cmd" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Search or add…</span><kbd>Ctrl K</kbd></button>
     <button class="needs" id="needs" type="button"><i></i><span id="needs-n">0</span>&nbsp;need you</button>
     <div id="pages" class="pages"></div>
-    <details class="ring-projects" id="ring-projects"><summary>Projects</summary><div id="projects" class="projects"></div></details>
+    <div class="rail-projects" id="rail-projects"><div id="projects" class="projects"></div></div>
     <div class="rail-foot">
       <button class="status" id="status" type="button" hidden></button>
       <button class="btn btn--primary btn--wide" id="update-btn" type="button" hidden>Update ready</button>
@@ -493,6 +495,7 @@
 <script src="/js/people.js"></script>
 <script src="/js/project.js"></script>
 <script src="/js/dashboard.js"></script>
+<script src="/js/client.js"></script>
 <script src="/js/members.js"></script>
 <script src="/js/share.js"></script>
 <script src="/js/websessions.js"></script>
@@ -521,6 +524,7 @@
 <script src="/js/slowwin.js"></script>
 <script src="/js/connections.js"></script>
 <script src="/js/connlist.js"></script>
+<script src="/js/lights.js"></script>
 <script src="/js/sysmon.js"></script>
 <script src="/js/speedtest.js"></script>
 <script src="/js/flips.js"></script>

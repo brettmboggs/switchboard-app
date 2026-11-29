@@ -161,13 +161,16 @@ function renderLocalAI() {
     const c = E.card, others = (c?.others || []).filter((o) => o.mb >= 512);
     const state = E.running ? `Loaded${E.idleFor == null ? ', answering' : E.idleFor < 1 ? '' : `, idle ${E.idleFor} min`}` : E.status === 'loading' ? 'Loading…' : 'Not loaded: it loads with the next question';
     wide = `<div class="lai-get lai-engine"><span class="muted small">Switchboard's model, for Jarvis and Local AI sessions (New session, Agent: Local AI (Switchboard)):</span>
-      <div class="lai-row"><span><b title="${esc(E.model.path)}">${esc(E.running?.name || E.model.name)}</b> <span class="muted small">${esc(state)}${c ? ` · card ${(c.usedMb / 1024).toFixed(1)} of ${(c.totalMb / 1024).toFixed(0)} GB` : ''}</span>${others.length ? ` <span class="small warn-text" title="${esc(others.map((o) => `${o.name}: ${(o.mb / 1024).toFixed(1)} GB`).join('\n'))}">${esc(others[0].name.split(' (')[0])} is on the card too: slower</span>` : ''}</span>
+      <div class="lai-row"><span><b title="${esc(E.model.path)}">${esc(E.running?.name || E.model.name)}</b> <span class="muted small">${esc(state)}${c ? ` · card ${(c.usedMb / 1024).toFixed(1)} of ${(c.totalMb / 1024).toFixed(0)} GB` : ''}${E.running && E.speed?.writeTps ? `<span title="${esc(`Averages since it loaded: reads ${E.speed.readTps} and writes ${E.speed.writeTps} tokens a second; ${E.speed.read.toLocaleString()} tokens read and ${E.speed.wrote.toLocaleString()} written.`)}"> · writes ${E.speed.writeTps} tokens/s</span>` : ''}</span>${others.length ? ` <span class="small warn-text" title="${esc(others.map((o) => `${o.name}: ${(o.mb / 1024).toFixed(1)} GB`).join('\n'))}">${esc(others[0].name.split(' (')[0])} is on the card too: slower</span>` : ''}</span>
         <button class="btn" type="button" data-engine-act="${E.running ? 'stop' : 'start'}">${E.running ? 'Unload' : 'Load now'}</button></div>
       <div class="lai-row lai-engine-set">
         <label><span class="muted small">Model</span> <select data-engine-set="model">${E.models.map((m) => `<option value="${esc(m.path)}"${m.path === E.model.path ? ' selected' : ''}>${esc(m.name)} · ${(m.size / 1e9).toFixed(1)} GB${m.vision ? ' · sees pictures' : ''}</option>`).join('')}</select></label>
         <label><span class="muted small">Memory</span> <select data-engine-set="ctx">${E.contexts.map((n) => `<option value="${n}"${n === E.ctx ? ' selected' : ''}>${esc(MEM[n] || n)}</option>`).join('')}</select></label>
         <label><span class="muted small">Unload after</span> <select data-engine-set="idleMin">${[5, 10, 15, 30, 60].map((n) => `<option value="${n}"${n === E.idleMin ? ' selected' : ''}>${n} idle min</option>`).join('')}</select></label>
-      </div>${E.status === 'error' && E.error ? `<div class="small bad-text">${esc(E.error)}</div>` : ''}</div>` + wide;
+      </div>
+      <div class="lai-agent"><label class="muted small" for="engine-system">The local agent's instructions: it follows these first, in every Local AI session (what it is for, your devices, how you like answers)</label>
+        <textarea class="field" id="engine-system" rows="3" maxlength="8000" placeholder="For example: These are my own devices and I am modding them on purpose. Be direct and do the work.">${esc(E.system || '')}</textarea>
+        <div class="lai-row"><span class="muted small">It also reads a folder's AGENTS.md or CLAUDE.md. It asks before sudo, flashing, disk writes, bulk deletes and system changes.</span><button class="btn" type="button" data-engine-system>Save instructions</button></div></div>${E.status === 'error' && E.error ? `<div class="small bad-text">${esc(E.error)}</div>` : ''}</div>` + wide;
   }
   const rest = others.filter((s) => !(lm && s.id === 'lmstudio'));
   if (rest.length) wide += `<div class="lai-list">${rest.map((s) => `<span>${esc(s.name)}: ${s.models.length} model${s.models.length === 1 ? '' : 's'} running</span>`).join('')}</div>`;
@@ -203,6 +206,13 @@ document.addEventListener('change', async (e) => {
   const k = sel.dataset.engineSet;
   sel.disabled = true;
   try { SET.localAI = { ...SET.localAI, engine: await api('/api/ai/settings', { [k]: k === 'model' ? sel.value : Number(sel.value) }) }; toast('Saved.'); } catch (err) { toast(err.message, { kind: 'error' }); }
+  renderLocalAI();
+});
+// The local agent's instructions (bin/localagent.mjs reads them at each message).
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-engine-system]'); if (!b) return;
+  b.disabled = true;
+  try { SET.localAI = { ...SET.localAI, engine: await api('/api/ai/settings', { system: $('engine-system').value }) }; toast('Saved. The local agent uses them from its next message.'); } catch (err) { toast(err.message, { kind: 'error' }); }
   renderLocalAI();
 });
 document.addEventListener('click', async (e) => {

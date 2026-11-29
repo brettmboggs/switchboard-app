@@ -57,6 +57,9 @@ import { route as localFileRoutes } from './lib/routes/localfile.js';
 import { route as jarvisRoutes } from './lib/routes/jarvis.js';
 import { route as usageRoutes } from './lib/routes/usage.js';
 import { route as speedtestRoutes } from './lib/routes/speedtest.js';
+import { route as lightRoutes } from './lib/routes/lights.js';
+import { startLights } from './lib/govee.js';
+import { state as lightsBoard, startSchedule as startLightSchedule } from './lib/lightscenes.js';
 import { route as flipRoutes } from './lib/routes/flips.js';
 import { route as aiRoutes } from './lib/routes/ai.js';
 import * as engine from './lib/engine.js';
@@ -64,6 +67,8 @@ import { sweepChats } from './lib/localchats.js';
 import { route as mailtrackRoutes } from './lib/routes/mailtrack.js';
 import { route as bookRoutes } from './lib/routes/books.js';
 import { route as dashboardRoutes } from './lib/routes/dashboard.js';
+import { route as clientRoutes } from './lib/routes/clients.js';
+import { route as sessionNoteRoutes } from './lib/routes/sessionnotes.js';
 import { dueChecks } from './lib/dashboard.js';
 import { booksForBoard } from './lib/books.js';
 import { voiceStatus } from './lib/tts.js';
@@ -78,7 +83,7 @@ import { checksForBoard, startChecks } from './lib/browserchecks.js';
 import { routines } from './lib/routines.js';
 import { hookInLocal, startWebhooks, collect as collectWebhooks, hooks as webhookList } from './lib/webhooks.js';
 // Team chat first: it answers the Inbox's conversation routes for its own "team:" keys only.
-const ROUTES = [chatRoutes, boardRoutes, accountRoutes, settingsRoutes, connectionRoutes, sessionRoutes, systemRoutes, webhookRoutes, routineRoutes, pageRoutes, agentRoutes, checkRoutes, calendarRoutes, googleRoutes, sessionViewRoutes, inboxRoutes, slashRoutes, projectRoutes, sortingRoutes, shareRoutes, costRoutes, feedRoutes, taskRoutes, granolaRoutes, fileRoutes, localFileRoutes, draftRoutes, jarvisRoutes, usageRoutes, speedtestRoutes, mailtrackRoutes, bookRoutes, dashboardRoutes, flipRoutes, aiRoutes];
+const ROUTES = [chatRoutes, boardRoutes, accountRoutes, settingsRoutes, connectionRoutes, sessionRoutes, systemRoutes, webhookRoutes, routineRoutes, pageRoutes, agentRoutes, checkRoutes, calendarRoutes, googleRoutes, sessionViewRoutes, sessionNoteRoutes, inboxRoutes, slashRoutes, projectRoutes, sortingRoutes, shareRoutes, costRoutes, feedRoutes, taskRoutes, granolaRoutes, fileRoutes, localFileRoutes, draftRoutes, jarvisRoutes, usageRoutes, speedtestRoutes, lightRoutes, mailtrackRoutes, bookRoutes, dashboardRoutes, clientRoutes, flipRoutes, aiRoutes];
 
 // How the page looks and opens, set in Settings, Appearance.
 // welcome: { done, seen: [setup ids], uses: [use ids], hideLeft } (see public/setup.js)
@@ -97,7 +102,7 @@ knowOwnAddresses(() => [...sendAddresses().map((a) => a.address), ...mailAccount
 import { listWindows } from './lib/desktop.js';
 
 import { weather, pollWeather } from './lib/weather.js';
-import { usageForBoard, readCodexLimits } from './lib/usage.js';
+import { usageForBoard, readCodexLimits, splitClaudeHistory } from './lib/usage.js';
 import { calendars, calendarStatus, events as calendarEvents, pollCalendars, tickEvents } from './lib/calendar.js';
 import { alert } from './lib/notify.js';
 import { voiceState } from './lib/voice.js';
@@ -158,7 +163,7 @@ async function boardState() {
     now,
     spaces: spaces(), profiles: profiles(), reading: reading(), feedCount: feeds().length, flips: flipsBrief(), tasks: tasks(), taskStatus: taskStatus(), granola: granolaStatus(), noteMarks: noteMarks(), prefs: { ...PREFS, ...getSetting('prefs', {}) }, belongs: belongsAll(), unsorted: unsortedCount(), share: shareState(), chat: chatBoard(), changedBy: changedBy(), sharedBy: sharedBy(), sharedPrs: github().sharedPrs || [], voice: voiceState(), engine: engine.brief(), agents: agentsNow(),
     webhooks: webhookList().length,
-    deliveries: deliveriesForBoard(), mailtrack: mailtrackForBoard(), books: booksForBoard(), voice: voiceStatus(),
+    deliveries: deliveriesForBoard(), lights: lightsBoard(), mailtrack: mailtrackForBoard(), books: booksForBoard(), voice: voiceStatus(),
     routines: routines(),
     pages: pageList(),
     checks: checksForBoard(),
@@ -428,6 +433,8 @@ function startAll() {
     if (sig !== lastStates) { lastStates = sig; changed(); publishTerms(); }
   }, 2e3);
   setInterval(tickReminders, 15e3);
+  startLights(changed);   // Govee bulbs: a status ask a minute, only once lights are found
+  startLightSchedule(changed);   // the lights' schedule (lib/lightscenes.js)
   // Jarvis's nightly tidy of what he knows (lib/jarvismemory.js): checked each hour, never starts LM Studio.
   // A local model LM Studio has let go of but whose process lingers on the graphics card: stopped (lib/jarvis.js).
   setInterval(() => sweepModels().catch(() => {}), 2 * 60e3);
@@ -440,6 +447,8 @@ function startAll() {
   setInterval(() => { if (tidyDue()) tidyNow({ wake: false }).catch((e) => console.warn('[jarvis] tidy', e.message)); }, 60 * 60e3);
   // Codex's plan limits, from its newest session log (Claude Code's come with its status line).
   readCodexLimits(); setInterval(() => { if (readCodexLimits()) changed(); }, 5 * 60e3);
+  // Once: Claude readings from before each account was kept apart go to their accounts (lib/usage.js).
+  try { const n = splitClaudeHistory(); if (n) console.log(`[usage] ${n} Claude readings put with their accounts`); } catch (e) { console.warn('[usage] split', e.message); }
   // Models on this computer (Ollama, LM Studio): a quick look now and every minute.
   pollLocalAI().then((c) => c && changed()).catch(() => {});
   setInterval(() => pollLocalAI().then((c) => c && changed()).catch(() => {}), 60e3);

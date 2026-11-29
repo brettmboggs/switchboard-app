@@ -406,3 +406,13 @@ body[data-page="sessions"] .chat-host { flex: 1 1 auto; }
 .lc-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lc-ago { flex: none; font-size: var(--fs-xs); color: var(--fg-muted); white-space: nowrap; }
 .lc-del { flex: none; min-height: 0; padding: var(--sp-1) var(--sp-2); font-size: var(--fs-xs); white-space: nowrap; }
+.lc-here { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.lc-conf { flex: none; min-height: 0; padding: var(--sp-1) var(--sp-2); font-size: var(--fs-xs); white-space: nowrap; }
+.lc-conf[aria-pressed="true"], .lc-lock[aria-pressed="true"] { color: var(--hud); }
+.lc-lock { flex: none; display: inline-grid; place-items: center; padding: var(--sp-1); background: none; border: 0; border-radius: var(--r-sm); color: var(--fg-muted); cursor: pointer; opacity: .55; }
+.lc-lock svg { width: var(--fs-sm); height: var(--fs-sm); fill: none; stroke: currentColor; stroke-width: 1.5; }
+.lc-row:hover .lc-lock, .lc-lock:focus-visible, .lc-lock[aria-pressed="true"] { opacity: 1; }
+/* A session's notes: the jot line under the Notes head (public/js/sessnotes.js). */
+.sn-jot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1); padding: 0 var(--sp-2); }
+.sn-jot .field { min-width: 0; }
+.ses-msgs-head .btn { white-space: nowrap; }

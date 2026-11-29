@@ -146,12 +146,15 @@ function sessionMessages(t) {
   if (!t || t.remote) return '';
   const name = spaceOf(t.space).name;
   const hidden = msgHidden();
-  const all = bringAllThreads().filter((x) => inSpace(x, t.space));
+  // Only what is waiting on you: a conversation whose last word is yours is
+  // answered and stays out until they write again (Nov 20 2026).
+  const all = bringAllThreads().filter((x) => inSpace(x, t.space) && !answered(x));
   const list = all.filter((x) => !(hidden[x.key] >= x.date)).sort((a, b) => b.date - a.date).slice(0, 6);
-  const gone = all.length - all.filter((x) => !(hidden[x.key] >= x.date)).length;
+  const gone = bringAllThreads().filter((x) => inSpace(x, t.space)).length - list.length;
   return `<section class="ses-msgs" aria-label="Messages for ${esc(name)}"><div class="ses-msgs-head"><h3 class="kicker">Messages · ${esc(name)}</h3><span>${list.length ? `<button class="btn btn--ghost btn--sm" type="button" data-msg-clear title="Hide all of these until someone writes again">Clear all</button>` : ''}<button class="btn btn--ghost btn--sm" type="button" data-bring-open>All</button></span></div>
-    ${list.length ? `<div class="bring">${list.map((x) => bringRow(x, t, true)).join('')}</div>` : `<p class="muted small ses-msgs-none">${gone ? `All caught up. A conversation you hid comes back when someone writes again.` : `No messages for ${esc(name)} in the last two weeks. Email and Teams chats land here once they are in ${esc(name)}: Settings, Projects decides which project a person's messages belong to.`}</p>`}</section>`;
+    ${list.length ? `<div class="bring">${list.map((x) => bringRow(x, t, true)).join('')}</div>` : `<p class="muted small ses-msgs-none">${gone ? `All caught up: nothing here is waiting on you. A conversation comes back when someone writes again.` : `No messages for ${esc(name)} in the last two weeks. Email and Teams chats land here once they are in ${esc(name)}: Settings, Projects decides which project a person's messages belong to.`}</p>`}</section>`;
 }
+const answered = (x) => !!x.replied || x.from === 'You' || /^You: /.test(x.snippet || '');
 // Hidden from this list (not from Inbox) until a newer message comes: key -> the
 // newest message's time when it was hidden. Kept in this computer's settings.
 const msgHidden = () => S?.prefs?.msgHidden || {};

@@ -2,11 +2,11 @@
 // One of the page's scripts in public/js, loaded in order by index.html; they
 // share one scope, so names defined in an earlier file are usable here.
 // ---------- routing
-// The page the address names; a project's own page is #project/<id> (project.js), its dashboard #project/<id>/dashboard (dashboard.js).
+// The page the address names; a project's own page is #project/<id> (project.js), its dashboard #project/<id>/dashboard (dashboard.js), a client's consulting view #project/<id>/client (client.js).
 function pageFromHash() {
   const h = location.hash.replace('#', '').split('?')[0];   // #flips?what=… carries a price check (flips.js)
-  const pm = h.match(/^project\/([a-z0-9-]{1,60})(\/dashboard)?$/);
-  if (pm) { if (openProject !== pm[1]) projEdit = false; openProject = pm[1]; page = 'project'; projView = pm[2] ? 'dashboard' : 'overview'; }
+  const pm = h.match(/^project\/([a-z0-9-]{1,60})(?:\/(dashboard|client))?$/);
+  if (pm) { if (openProject !== pm[1]) projEdit = false; openProject = pm[1]; page = 'project'; projView = pm[2] || 'overview'; }
   else page = PAGES.some(([id]) => id === h) ? h : 'deck';   // the Deck is home (deck.js)
 }
 // Each page remembers where it was (scroll and the open item) for this tab, so
@@ -33,6 +33,8 @@ function route() {
   if (S && prev !== page && (prev === 'deck' || page === 'deck') && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     document.startViewTransition(() => { render(); deckNames(); });
   } else { render(); deckNames(); }
+  // the new page's contents settle up into place (sidebar.css); only on a page change, not a refresh
+  if (S && prev !== page) { const pg = $('page'); pg.classList.remove('enter'); void pg.offsetWidth; pg.classList.add('enter'); clearTimeout(pg._enter); pg._enter = setTimeout(() => pg.classList.remove('enter'), 500); }
   if (S) requestAnimationFrame(() => window.scrollTo(0, fromLink ? 0 : (was?.y || 0)));
 }
 // The open module's panel carries its tile's name, so the two morph into each other.

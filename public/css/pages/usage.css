@@ -7,6 +7,9 @@
 .up { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--sp-4);
   height: calc((100vh - var(--ring-h) - var(--sp-8)) / var(--zoom, 1) - var(--sp-8) - var(--sp-4)); min-height: 36rem; }
 .up-tabs { margin-left: var(--sp-4); }
+/* A Claude account's own name: Rename beside the tabs, an inline box while typing. */
+.up-rename-btn { margin-left: var(--sp-2); white-space: nowrap; }
+.up-rename { margin-left: var(--sp-2); width: 14rem; font: 500 var(--fs-sm) var(--font-body); color: var(--fg); background: var(--bg-surface); border: 1px solid var(--hud); border-radius: var(--r-sm); padding: var(--sp-1) var(--sp-2); }
 .up-grid { display: grid; gap: var(--sp-4); min-height: 0;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(17rem, 22rem);
   grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr);
@@ -82,7 +85,7 @@
 .up-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3) var(--sp-2); }
 .up-stat { display: grid; min-width: 0; }
 .up-sv { font: 600 var(--fs-xl) var(--font-display); font-variant-numeric: tabular-nums; color: var(--fg); text-shadow: 0 0 1em var(--hud-glow); }
-.up-sk { font-size: var(--fs-xs); color: var(--fg-muted); line-height: var(--lh-tight); }
+.up-sk { font-size: var(--fs-xs); color: var(--fg-muted); line-height: var(--lh-tight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .up-sl { display: grid; gap: var(--sp-1); min-height: 0; overflow: hidden; }
 .up-sess { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sp-2); padding: var(--sp-1) var(--sp-2); border: 1px solid transparent; border-radius: var(--r-sm); background: var(--hud-faint); text-align: left; color: inherit; font: inherit; }
 button.up-sess { cursor: pointer; }

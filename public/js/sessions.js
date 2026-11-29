@@ -403,13 +403,20 @@ async function lcLoad(force = false) {
   lc.busy = false;
   const el = $('lc-past'); if (el) el.outerHTML = pastChats(termByKey(currentTerm));
 }
+// Confidential: kept in a folder backups skip; every chat is wiped when deleted (lib/localchats.js).
+const LC_CONF = 'Confidential: never backed up, and wiped when deleted. Every deleted chat is wiped.';
+const LC_LOCK = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>';
+const lcLock = (c) => `<button class="lc-lock" type="button" data-lc-conf="${esc(c.id)}" aria-pressed="${c.confidential}" title="${c.confidential ? 'Confidential (click to unmark). ' : 'Mark confidential. '}${LC_CONF}">${LC_LOCK}<span class="sr">Confidential</span></button>`;
 function pastChats(t) {
   lcLoad();
   const past = (lc.list || []).filter((c) => !c.open);
-  const rows = past.map((c) => `<div class="lc-row"><button class="lc-open" type="button" data-lc-open="${esc(c.id)}" title="${esc(c.title)}"><span class="lc-title">${esc(c.title)}</span><span class="lc-ago">${shortAgo(c.at)}</span></button><button class="btn btn--quiet lc-del" type="button" data-lc-del="${esc(c.id)}">${lc.armed === c.id ? 'Delete? Yes' : 'Delete'}</button></div>`).join('');
-  return `<section class="lc-past" id="lc-past" aria-label="Past Local AI chats"><div class="lc-head"><span class="lg-name">Past chats</span>${past.length > 1 ? `<button class="btn btn--quiet lc-del" type="button" data-lc-del="*">${lc.armed === '*' ? 'Delete all? Yes' : 'Delete all'}</button>` : ''}</div>
+  const rows = past.map((c) => `<div class="lc-row"><button class="lc-open" type="button" data-lc-open="${esc(c.id)}" title="${esc(c.title)}"><span class="lc-title">${esc(c.title)}</span><span class="lc-ago">${shortAgo(c.at)}</span></button>${lcLock(c)}<button class="btn btn--quiet lc-del" type="button" data-lc-del="${esc(c.id)}">${lc.armed === c.id ? 'Delete? Yes' : 'Delete'}</button></div>`).join('');
+  // This chat's own mark, while it is open (Nov 13 2026).
+  const mine = t && (lc.list || []).find((c) => c.open && c.term === t.id);
+  const here = mine ? `<div class="lc-here"><span class="lines-note">This chat</span><button class="btn btn--quiet lc-conf" type="button" data-lc-conf="${esc(mine.id)}" aria-pressed="${mine.confidential}" title="${LC_CONF}">${mine.confidential ? 'Confidential ✓' : 'Mark confidential'}</button></div>` : '';
+  return `<section class="lc-past" id="lc-past" aria-label="Past Local AI chats">${here}<div class="lc-head"><span class="lg-name">Past chats</span>${past.length > 1 ? `<button class="btn btn--quiet lc-del" type="button" data-lc-del="*">${lc.armed === '*' ? 'Delete all? Yes' : 'Delete all'}</button>` : ''}</div>
     ${!lc.list ? '<p class="lines-note">Loading…</p>' : past.length ? `<div class="lc-list">${rows}</div>` : '<p class="lines-note">Chats you end show here to pick up again.</p>'}
-    <p class="lines-note">Kept ${lc.keep || 30} days after their last message, then cleared.</p></section>`;
+    <p class="lines-note">Kept ${lc.keep || 30} days after their last message, then wiped. Confidential ones are never backed up.</p></section>`;
 }
 document.addEventListener('click', async (e) => {
   const op = e.target.closest('[data-lc-open]');
@@ -417,6 +424,15 @@ document.addEventListener('click', async (e) => {
     op.disabled = true;
     try { const r = await api('/api/ai/chats/reopen', { id: op.dataset.lcOpen }); currentTerm = r.id; store.set('term', r.id); lc.at = 0; await load(); openTerm(r.id); }
     catch (err) { toast(err.message, { kind: 'error' }); op.disabled = false; }
+    return;
+  }
+  const conf = e.target.closest('[data-lc-conf]');
+  if (conf) {
+    const on = conf.getAttribute('aria-pressed') !== 'true';
+    conf.disabled = true;
+    try { const r = await api('/api/ai/chats/confidential', { id: conf.dataset.lcConf, on }); lc.list = r.chats; lc.at = Date.now(); toast(on ? `Marked confidential.${r.backup ? ' ' + r.backup : ''}` : 'No longer confidential: it is backed up again.'); }
+    catch (err) { toast(err.message, { kind: 'error' }); }
+    const el = $('lc-past'); if (el) el.outerHTML = pastChats(termByKey(currentTerm));
     return;
   }
   const del = e.target.closest('[data-lc-del]'); if (!del) return;
@@ -460,20 +476,24 @@ function renderTermCompose() {
     growText(ta);
     slashUpdate();   // the "/" menu follows the draft shown
   }
-  // Claude asking a question in the Chat view counts as free: a message then answers No and goes straight in.
-  const asking = chatOn(t.key) && !!cv?.menu && menuNoIndex() >= 0;
-  const free = t.state === 'finished' || t.state === 'idle' || asking;
-  // One button: an arrow when the agent is free (it types in now); "Queue" while it works.
+  // Claude Code working (and not asking anything) takes a message as its own
+  // terminal does: it waits greyed out and is read at the next step, never
+  // stopping the work (lib/terminals.js takesWhileWorking). A question on
+  // screen holds it in the queue: typed keys would answer the question.
+  const asking = chatOn(t.key) && !!cv?.menu;
+  const takes = t.state === 'running' && t.agent === 'claude' && t.mode === 'tmux' && !asking;
+  const free = t.state === 'finished' || t.state === 'idle' || takes;
+  // One button: an arrow when the agent takes it now; "Queue" while it cannot.
   const qs = $('q-send');
   qs.classList.toggle('queue', !free);
-  qs.title = free ? 'Send (Enter)' : `Queue: goes in the moment ${t.agentName} is free (Enter)`;
+  qs.title = takes ? `Send (Enter): ${t.agentName} reads it at its next step, without stopping` : free ? 'Send (Enter)' : `Queue: goes in the moment ${t.agentName} is free (Enter)`;
   qs.querySelector('.sr').textContent = free ? 'Send' : 'Queue';
   if (!free && !qs.querySelector('.ql')) qs.insertAdjacentHTML('afterbegin', '<span class="ql">Queue</span>');
   if (free) qs.querySelector('.ql')?.remove();
   $('q-think-box').hidden = t.agent !== 'engine';   // Think first: only a Local AI (Switchboard) session
-  $('q-hint').textContent = asking ? 'Enter sends this instead (answers No)' : free ? 'Enter to send · Shift+Enter for a new line' : `${t.agentName} is working · Enter queues it`;
+  $('q-hint').textContent = takes ? `${t.agentName} is working · Enter sends, it reads it next · Ctrl+Enter stops and sends` : asking ? `${t.agentName} is asking you · Enter queues it for after` : free ? 'Enter to send · Shift+Enter for a new line' : `${t.agentName} is working · Enter queues it`;
   // Drawn again only when it changes: a redraw under the mouse swallowed clicks on its buttons.
-  const qHtml = t.queued.map((q, i) => `<div class="qline ${q.held ? 'held' : ''}" title="${esc(q.text)}"><span class="qn">${q.held ? 'Held' : 'Next' + (i ? ' +' + i : '')}</span><span class="txt">${esc(q.text)}</span><span class="src">${esc(q.source)}</span>${q.held ? `<button type="button" class="go" data-q="${esc(q.id)}" data-qa="release">Send when free</button>` : ''}${q.held && / asks$/.test(q.source || '') ? `<button type="button" data-letin="${esc(q.id)}" title="Send this, and let their messages into this session from now on without asking">Always let them in</button>` : ''}<button type="button" data-q="${esc(q.id)}" data-qa="now" title="Send it in right now: stops what ${esc(t.agentName)} is doing first, like Ctrl+Enter">Send now</button>${q.source === 'You' ? `<button type="button" data-q="${esc(q.id)}" data-qa="back" title="Take it out of the queue and back into the message bar, to change it or send it later">Edit</button>` : `<button type="button" data-q="${esc(q.id)}" data-qa="drop" title="Remove from the queue">Remove</button>`}</div>`).join('');
+  const qHtml = t.queued.map((q, i) => `<div class="qline ${q.held ? 'held' : ''}" title="${esc(q.text)}"><span class="qn">${q.held ? 'Held' : 'Next' + (i ? ' +' + i : '')}</span><span class="txt">${esc(q.text)}</span><span class="src">${esc(q.source)}</span>${q.held ? `<button type="button" class="go" data-q="${esc(q.id)}" data-qa="release">Send when free</button>` : ''}${q.held && / asks$/.test(q.source || '') ? `<button type="button" data-letin="${esc(q.id)}" title="Send this, and let their messages into this session from now on without asking">Always let them in</button>` : ''}<button type="button" data-q="${esc(q.id)}" data-qa="now" title="Stops what ${esc(t.agentName)} is doing, then sends this, like Ctrl+Enter">Stop and send</button>${q.source === 'You' ? `<button type="button" data-q="${esc(q.id)}" data-qa="back" title="Take it out of the queue and back into the message bar, to change it or send it later">Edit</button>` : `<button type="button" data-q="${esc(q.id)}" data-qa="drop" title="Remove from the queue">Remove</button>`}</div>`).join('');
   const qEl = $('term-queue');
   if (qEl.dataset.drawn !== qHtml) { qEl.innerHTML = qHtml; qEl.dataset.drawn = qHtml; }
 }
@@ -574,13 +594,19 @@ function modelWord(id) {
   return s + (long ? ', 1M memory' : '');
 }
 const EFFORT_WORD = { xhigh: 'extra high', max: 'maximum' };
+const kTok = (n) => n >= 10000 ? `${Math.floor(n / 1024)}k` : `${(n / 1024).toFixed(1)}k`;
 function liveReadout(t) {
   const l = t.live || {};
+  // The local agent (bin/localagent.mjs): its memory and speed, as it last said.
+  if (l.local) {
+    const parts = [`memory ${l.context}%`, l.writeTps ? `${l.writeTps} tok/s` : ''].filter(Boolean);
+    return `<span class="mono tb-live" title="${esc(`${l.model || 'Local model'}: memory (context) ${kTok(l.used)} of ${kTok(l.ctx)} tokens${l.writeTps ? `; writes ${l.writeTps} tokens a second` : ''}. Type /usage in the session for what fills it.`)}">${esc(parts.join(' · '))}</span>`;
+  }
   const parts = [modelWord(l.model || t.model), EFFORT_WORD[l.effort || t.effort] || l.effort || t.effort, l.context != null ? `${l.context}%` : '', l.cost != null ? `$${Number(l.cost).toFixed(2)}` : ''].filter(Boolean);
   if (!parts.length) return '';
   const title = t.live ? `Model · how hard it thinks · how full its memory is · cost this session, from Claude Code${t.model || l.model ? ` (${l.model || t.model})` : ''}` : `Model and how hard it thinks, asked for at start${t.model ? ` (${t.model})` : ''}`;
-  // A Claude Code session also shows the plan's limits, each a tiny gauge (usage.js).
-  return `<span class="mono tb-live" title="${title}">${esc(parts.join(' · '))}</span>${t.live ? usageChip('claude') : ''}`;
+  // A Claude Code session also shows its account's plan limits, each a tiny gauge (usage.js).
+  return `<span class="mono tb-live" title="${title}">${esc(parts.join(' · '))}</span>${t.live ? usageChip(l.account || 'claude') : ''}`;
 }
 
 // ---------- the "/" menu in the message bar. A message that starts with "/"
@@ -703,15 +729,17 @@ async function openNewTerm() {
   const shown = list.filter((f) => !f.hidden);
   const mains = shown.filter((f) => f.kind === 'repo' || (!f.kind && !f.copyOf)), plain = shown.filter((f) => f.kind === 'none'), copies = shown.filter((f) => f.copyOf);
   const opt = (f, note) => `<option value="${esc(f.path)}">${esc(f.name)}${note ? ' · ' + esc(note) : ''}</option>`;
-  $('nt-folder').innerHTML = '<option value="__new">New folder…</option>' + mains.map((f) => opt(f, f.fork ? 'your copy' : f.others ? 'from ' + f.owner : '')).join('')
+  $('nt-folder').innerHTML = '<option value="__new">New folder…</option><option value="__home" hidden>Home folder</option>' + mains.map((f) => opt(f, f.fork ? 'your copy' : f.others ? 'from ' + f.owner : '')).join('')
     + (plain.length ? `<optgroup label="Other folders (${plain.length})">${plain.map((f) => opt(f)).join('')}</optgroup>` : '')
     + (copies.length ? `<optgroup label="Copies the agents made (${copies.length})">${copies.map((f) => opt(f, 'copy of ' + f.copyOf)).join('')}</optgroup>` : '');
   $('nt-agent').innerHTML = agents.map((a) => `<option value="${esc(a.id)}" ${a.installed ? '' : 'disabled'}>${esc(a.name)}${a.installed ? '' : ' (not installed)'}</option>`).join('');
   $('nt-agent').value = store.get('lastAgent', 'claude');
   if ($('nt-agent').selectedOptions[0]?.disabled) $('nt-agent').value = 'claude';
+  ntFolderWas = null;
   syncAgentFields();
   // The list opens on the first repo, not on New folder.
-  if ($('nt-folder').value === '__new' && $('nt-folder').options.length > 1) $('nt-folder').selectedIndex = 1;
+  const firstRepo = [...$('nt-folder').options].find((o) => !o.value.startsWith('__'));
+  if ($('nt-folder').value === '__new' && firstRepo) $('nt-folder').value = firstRepo.value;
   syncNewFolder();
   $('nt-msg').textContent = '';
   openDialog('newterm-scrim');
@@ -732,11 +760,17 @@ function syncNewFolder() {
 }
 $('nt-folder').addEventListener('change', syncNewFolder);
 $('nt-git').addEventListener('change', () => { $('nt-gh').disabled = !$('nt-git').checked; if (!$('nt-git').checked) $('nt-gh').checked = false; });
+let ntFolderWas = null;   // the folder picked before switching to the local agent, given back when switching away
 function syncAgentFields() {
   const a = ntAgent(), custom = $('nt-agent').value === 'custom', chat = $('nt-agent').value === 'engine';
-  // A Local AI chat needs no folder: it runs in Switchboard's own (lib/terminals.js LOCAL_CHATS).
-  for (const el of [$('nt-folder'), document.querySelector('label[for="nt-folder"]')]) if (el) el.hidden = chat;
-  if (chat) document.querySelectorAll('.nt-new').forEach((el) => { el.hidden = true; }); else syncNewFolder();
+  // The local agent works in a folder too, or in the home folder (its own choice, first for it; lib/terminals.js).
+  const home = $('nt-folder').querySelector('option[value="__home"]');
+  if (home) {
+    home.hidden = !chat;
+    if (chat && ntFolderWas == null) { ntFolderWas = $('nt-folder').value; $('nt-folder').value = store.get('agentFolder', '__home'); if (!$('nt-folder').value) $('nt-folder').value = '__home'; }
+    else if (!chat && ntFolderWas != null) { if ($('nt-folder').value === '__home') $('nt-folder').value = ntFolderWas; ntFolderWas = null; }
+  }
+  syncNewFolder();
   document.querySelectorAll('.nt-custom').forEach((el) => { el.hidden = !custom; });
   document.querySelectorAll('.nt-model').forEach((el) => { el.hidden = !a.models; });
   document.querySelectorAll('.nt-effort').forEach((el) => { el.hidden = !a.efforts; });
@@ -748,7 +782,7 @@ function syncAgentFields() {
   $('nt-1m').checked = !!mem.long;
   syncLongBox();
   $('nt-note').textContent = $('nt-agent').value === 'engine'
-    ? 'A chat with the AI model on this computer, the same one Jarvis uses. It loads onto the graphics card with your first message (about 10 seconds) and unloads after a few idle minutes. Nothing leaves this computer.'
+    ? 'The local agent: the AI model on this computer (the one Jarvis uses) with tools. It runs commands, reads and edits files, searches the web, makes documents and uses Switchboard, in the folder you pick. It asks before sudo, flashing, disk writes, bulk deletes and system changes; its instructions are in Settings, Connections. The model loads with your first message (about 10 seconds).'
     : $('nt-agent').value === 'claude'
     ? 'Runs Claude Code in that folder, inside Switchboard. Switchboard knows exactly when it is busy or free. Default keeps the model and effort you set in Claude Code itself.'
     : 'Runs it in that folder, signed in with your own account for it. Switchboard treats it as busy while it prints and free after a few quiet seconds.';
@@ -777,7 +811,8 @@ $('newterm-form').addEventListener('submit', async (e) => {
     const mem = store.get('ntChoices', {});
     mem[ntKey()] = { model: picked, long, effort };
     store.set('ntChoices', mem);
-    let cwd = agent === 'engine' ? '' : $('nt-folder').value;
+    let cwd = $('nt-folder').value;
+    if (agent === 'engine' && cwd === '__home') { store.set('agentFolder', cwd); cwd = ''; }
     if (cwd === '__new') {
       if (!$('nt-newname').value.trim()) { $('nt-msg').textContent = 'Give the new folder a name.'; $('nt-newname').focus(); return; }
       $('nt-msg').textContent = $('nt-gh').checked ? 'Making the folder and its private copy on GitHub…' : 'Making the folder…';
@@ -789,6 +824,7 @@ $('newterm-form').addEventListener('submit', async (e) => {
       toast(f.warning || `Made ${f.name}${f.git ? `, with change history${f.github ? ' and a private copy on GitHub' : ''}` : f.github ? ', with a private copy on GitHub' : ''}. It shows on Unsorted to put in a project.`, f.warning ? { kind: 'error' } : undefined);
       $('nt-msg').textContent = 'Starting…';
     }
+    if (agent === 'engine' && cwd) store.set('agentFolder', cwd);
     const r = await api('/api/terms', { cwd, agent, command: $('nt-command').value, model: picked + (long ? a.long : ''), effort });
     // A message from Ctrl K "sesh … → New session" waits in its box (cmdtarget.js).
     if (ntDraft) { draft['term:' + r.id] = ntDraft; ntDraft = null; }
@@ -826,12 +862,15 @@ document.addEventListener('submit', async (e) => {
 // is typed in instead: pieces of 400 characters a moment apart, lines joined by
 // its new-line key (Ctrl+J), tabs as spaces, a closing space so a last @file is
 // not completed. Starting with / ! or ? it stays a paste (typed, those open
-// Claude's menus). The server types queued messages the same way
-// (lib/terminals.js typedPieces).
+// Claude's menus). Past 30 lines or 3000 characters it goes in as one paste,
+// at once (typing that much took minutes). The server types queued messages
+// the same way (lib/terminals.js typedPieces).
 function isClaudeTerm() { const t = termByKey(currentTerm); return !!t && ((t.agent || 'claude') === 'claude' || !!t.claude_id); }
 function typedPieces(text) {
   text = String(text || '').replace(/\r\n?/g, '\n');
-  if (text.split('\n').length <= 3 && text.length <= 800) return null;
+  const lines = text.split('\n').length;
+  if (lines <= 3 && text.length <= 800) return null;
+  if (lines > 30 || text.length > 3000) return null;
   if (/^\s*[/!?]/.test(text)) return null;
   const out = [];
   text.replace(/\t/g, '    ').split('\n').forEach((line, i) => {

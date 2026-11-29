@@ -109,7 +109,49 @@ function chatHost() {
   }, { passive: true });
   // the user reaching for the wheel or the keys always wins over following the bottom.
   sc.addEventListener('wheel', (e) => { if (cv && e.deltaY < 0) { cv.auto = false; cv.stick = false; } }, { passive: true });
+  sc.addEventListener('mousedown', (e) => { if (e.button === 0) { chatSel.down = true; chatSel.y = e.clientY; } });
   return host;
+}
+
+// Selecting text holds the chat still (Nov 25 2026: a long highlight was lost
+// whenever the screen moved): while the button is down nothing follows the
+// bottom or redraws under it, and while text in the conversation is selected
+// the oldest messages are not trimmed away (that would take the selection). Dragging past the top or bottom edge scrolls, faster the further out, so
+// a selection can run longer than the screen. Letting go of an empty
+// selection catches up with what came in meanwhile.
+const chatSel = { down: false, y: 0, raf: 0, behind: false };
+function chatSelecting() {
+  if (chatSel.down) return true;
+  const s = getSelection();
+  return !!s && !s.isCollapsed && !!$('chat-scroll')?.contains(s.anchorNode);
+}
+function chatEdgeScroll() {
+  chatSel.raf = 0;
+  const sc = $('chat-scroll');
+  if (!chatSel.down || !sc || sc.closest('[hidden]')) return;
+  const r = sc.getBoundingClientRect(), edge = 32;
+  const by = chatSel.y < r.top + edge ? chatSel.y - (r.top + edge) : chatSel.y > r.bottom - edge ? chatSel.y - (r.bottom - edge) : 0;
+  if (!by) return;
+  sc.scrollTop += Math.max(-60, Math.min(60, by / 2));
+  chatSel.raf = requestAnimationFrame(chatEdgeScroll);
+}
+window.addEventListener('mousemove', (e) => {
+  if (!chatSel.down) return;
+  if (!(e.buttons & 1)) { chatSel.down = false; return; }
+  chatSel.y = e.clientY;
+  if (!chatSel.raf) chatSel.raf = requestAnimationFrame(chatEdgeScroll);
+}, true);
+window.addEventListener('mouseup', () => {
+  if (!chatSel.down) return;
+  chatSel.down = false;
+  setTimeout(chatCatchUp, 0);
+}, true);
+document.addEventListener('selectionchange', () => { if (chatSel.behind && !chatSelecting()) chatCatchUp(); });
+function chatCatchUp() {
+  if (!cv || chatSel.down || !chatSel.behind) return;
+  chatSel.behind = !!getSelection()?.toString();   // trimming still waits for the selection to go
+  renderChatLive();
+  if (cv.stick) { chatTrim(); chatToBottom(true); }
 }
 function chatFont() {
   const host = $('chat-host');
@@ -182,7 +224,10 @@ async function fetchChat() {
         chatTrim();
       }
       renderChatLive();
-      if (fresh.length || r.messages.length) { if (c.stick) chatToBottom(true); else if (fresh.length) $('chat-jump').hidden = false; }
+      if (fresh.length || r.messages.length) {
+        if (c.stick && chatSel.down) chatSel.behind = true;   // held still while you drag a selection
+        else if (c.stick) chatToBottom(true); else if (fresh.length) $('chat-jump').hidden = false;
+      }
     }
   } catch { /* the next event or refresh tries again */ }
   finally { c.busy = false; if (c.again && cv === c) { c.again = false; fetchChat(); } }
@@ -217,6 +262,7 @@ function chatTake(messages, into) {
 function chatTrim() {
   const c = cv;
   if (!c.stick || c.items.length - c.first <= CHAT_DOM_MAX) return;
+  if (chatSelecting()) { chatSel.behind = true; return; }
   const upto = c.items.length - CHAT_PAGE;
   for (let i = c.first; i < upto; i++) { c.items[i].el?.remove(); c.items[i].el = null; }
   c.first = upto;
@@ -302,8 +348,7 @@ async function answerMenu(index, text) {
     if (cv === c) { c.menu = null; renderChatLive(); watchMenu(); }
   }
 }
-// Writing a message while the agent asks permission means "no, do this
-// instead": answer No first, then the message goes straight in.
+// The question's No choice (its index, -1 when it has none).
 function menuNoIndex() {
   const opts = cv?.menu?.options || [];
   const i = opts.findIndex((o) => /^No\b/i.test(o.label));
@@ -355,7 +400,7 @@ function renderChatLive() {
       ${q.question ? `<p class="ca-q">${esc(q.question)}</p>` : ''}
       <div class="ca-opts">${q.options.map((o, i) => `<button type="button" class="ca-opt${i === 0 ? ' first' : ''}${o.submit ? ' ca-submit' : ''}${o.checked ? ' checked' : ''}${cv.typeOwn === i ? ' typing' : ''}" data-menu-pick="${i}"${o.checked !== undefined ? ` aria-pressed="${o.checked}"` : ''}><span class="ca-n">${o.submit ? '→' : o.checked !== undefined && !TYPE_OWN.test(o.label) ? (o.checked ? '☑' : '☐') : (o.n ?? i + 1)}</span><span>${esc(o.label)}${o.hint ? `<small class="ca-hint">${esc(o.hint)}</small>` : ''}</span></button>`).join('')}</div>
       ${(q.notes || []).length ? `<p class="ca-notes">${q.notes.map(esc).join(' · ')}</p>` : ''}
-      ${cv.typeOwn != null ? `<p class="ca-how">Type your answer in the message bar below; Enter sends it.</p>` : q.multi ? `<p class="ca-how">Tick every one that applies, then Submit.</p>` : no >= 0 ? `<p class="ca-how">Or write below what to do instead, and it answers No for you.</p>` : ''}
+      ${cv.typeOwn != null ? `<p class="ca-how">Type your answer in the message bar below; Enter sends it.</p>` : q.multi ? `<p class="ca-how">Tick every one that applies, then Submit.</p>` : no >= 0 ? `<p class="ca-how">A message written below waits until this is answered.</p>` : ''}
     </div>`;
   } else if (t.state === 'waiting') {
     html = `<div class="chat-wait"><div class="cw-head">Needs you</div><p class="cw-q">${esc(t.detail || `${t.agentName} is asking for a decision.`)}</p><p class="cw-how">This question could not be read here. Answer it in the terminal, then come back.</p><button class="btn btn--primary btn--sm" type="button" data-chat-answer>Open the terminal</button></div>`;
@@ -365,7 +410,10 @@ function renderChatLive() {
     const d = chatDoing();
     html = `<div class="chat-working"><span class="cwk-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="cwk-verb">${esc(d?.verb || 'Thinking')}</span>${d?.sum ? `<span class="cwk-sum">${esc(d.sum)}</span>` : ''}</div>`;
   }
-  if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; if (html && cv.stick) chatToBottom(true); }
+  if (el.dataset.html !== html) {
+    if (chatSel.down) { chatSel.behind = true; return; }   // not under a drag in progress
+    el.innerHTML = html; el.dataset.html = html; if (html && cv.stick) chatToBottom(true);
+  }
 }
 
 // ---------- drawing messages
