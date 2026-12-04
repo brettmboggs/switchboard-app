@@ -161,8 +161,12 @@ function renderGmail() {
   const st = S?.status.gmail || [];
   $('gmail-cards').innerHTML = SET.gmail.map((g) => {
     const live = st.find((x) => x.email === g.email) || {};
-    return card({ name: esc(g.name || 'Gmail'), line: live.ok === false ? esc(live.error) : esc(g.email), bad: live.ok === false, actions: `<button class="btn btn--quiet" type="button" data-remove-gmail="${esc(g.email)}">Remove</button>` });
+    // Signed in with Google (no app password): when Google signs it out, one click signs it in again.
+    const again = g.google && live.ok === false ? signInButton('google', { attrs: `data-g="signin" data-g-email="${esc(g.email)}"`, label: 'Sign in again' }) : '';
+    return card({ name: esc(g.name || 'Gmail'), line: live.ok === false ? esc(live.error) : esc(g.email) + (g.google ? ' · signed in with Google' : ''), bad: live.ok === false, actions: `${again}<button class="btn btn--quiet" type="button" data-remove-gmail="${esc(g.email)}">Remove</button>` });
   }).join('');
+  // Gmail and Google Workspace in one click; any other provider by Other email.
+  $('gmail-google').innerHTML = signInButton('google', { attrs: 'data-g="signin"' });
   $('gmail-add').querySelector('b').textContent = SET.gmail.length ? 'Add another email account' : 'Email';
 }
 
@@ -194,7 +198,7 @@ function renderMsStatus() {
     actions = `${ms.canWrite === false ? '<button class="btn" type="button" data-ms-open>Connect again</button>' : ''}<button class="btn btn--quiet" type="button" id="ms-disconnect">Disconnect</button>`;
   } else {
     if (ms?.error) { line = esc(ms.error); bad = true; }
-    actions = '<button class="btn" type="button" data-ms-open>Connect</button>';
+    actions = signInButton('microsoft', { attrs: 'data-ms-go' });
   }
   $('ms-line').textContent = ''; $('ms-line').innerHTML = line; $('ms-line').className = 'acct-line' + (bad ? ' bad-text' : '');
   $('ms-actions').innerHTML = actions;
@@ -217,7 +221,10 @@ function renderDev() {
   const agents = SET.agents.filter((a) => how[a.id]).map((a) => {
     const h = how[a.id];
     const name = a.id === 'codex' ? 'ChatGPT (Codex)' : a.name;
+    // Claude Code: Anthropic's own installer, run and watched here, and Why not? for what stops it (claudesetup.js).
+    if (a.id === 'claude' && !a.installed) return card({ name, conn: a.id, line: 'Not installed on this computer', bad: true, actions: `<button class="btn" type="button" data-cs-install>Install</button><button class="btn btn--quiet" type="button" data-cs-check>Why not?</button>` }).replace(/<\/div>$/, csPanel() + '</div>');
     if (!a.installed) return card({ name, conn: a.id, line: h.note || 'Not installed', actions: `<button class="btn" type="button" data-term-cmd="${esc(h.install + ' && ' + h.login)}">Install</button>` });
+    if (a.id === 'claude' && CS.open) return card({ name, conn: a.id, line: a.signedIn ? 'Installed' : 'Installed, not signed in', actions: a.signedIn ? '' : '<button class="btn" type="button" data-term-cmd="claude">Sign in</button>' }).replace(/<\/div>$/, csPanel() + '</div>');
     if (a.id === 'claude') return card({ name, conn: a.id, line: st.hooks ? 'Connected' : 'Installed. Finish setup links it to Switchboard, so its sessions show here and say when they need you.', bad: !st.hooks,
       actions: st.hooks ? '' : '<button class="btn" type="button" data-finish-setup title="Runs npm run setup in the Switchboard folder">Finish setup</button>' });
     if (!a.signedIn) return card({ name, conn: a.id, line: 'Installed, not signed in', actions: `<button class="btn" type="button" data-term-cmd="${esc(h.login)}">Sign in</button>` });
@@ -439,8 +446,8 @@ function renderAbout() {
   const canUpdate = !!(v.sha || v.app), bad = aboutNote ? (aboutBad ? aboutNote : '') : v.error || '';
   el.innerHTML = `<div class="form-row"><span${v.sha ? ` title="Version ${esc(v.pkg || '')}, build ${esc(v.sha)}"` : ''}>${esc(line)}</span>${canUpdate ? `<button class="btn" type="button" id="about-check" ${v.busy ? 'disabled' : ''}>Check for updates</button>` : ''}<span class="acct-line ${bad ? 'bad-text' : ''}">${bad ? plainOrFold(bad, 'Could not reach the updates just now. Check the internet connection and try again.') : esc(note)}</span></div>`
     + (v.channel ? `<div class="form-row"><span class="acct-line">Updates</span><div class="seg" id="about-channel"><button type="button" value="stable" aria-pressed="${v.channel === 'stable'}">Stable</button><button type="button" value="latest" aria-pressed="${v.channel === 'latest'}">Latest</button></div><span class="acct-line">${v.channel === 'stable' ? 'Releases only.' : 'Every change as it lands.'}</span></div>` : '')
-    // On by default in the app, off in a git checkout (lib/routes/system.js); the Update ready button always shows.
-    + (canUpdate ? `<label class="toggle"><span>Install updates on their own when no agent is working</span><input type="checkbox" data-pref-bool="autoUpdate" ${(S?.prefs?.autoUpdate ?? !!v.app) ? 'checked' : ''}></label>` : '')
+    // On unless turned off, on every install (lib/routes/system.js); the Update ready button always shows.
+    + (canUpdate ? `<label class="toggle"><span>Install updates on their own when no agent is working</span><input type="checkbox" data-pref-bool="autoUpdate" ${S?.prefs?.autoUpdate !== false ? 'checked' : ''}></label>` : '')
     // In the app: the same Switchboard in your own browser, for when this window lags (slowwin.js).
     + (IN_APP ? `<div class="form-row"><button class="btn" type="button" data-open-browser>Open in browser</button><span class="acct-line">The same Switchboard in Chrome, Edge or Brave. Use it if this window is slow to type or scroll in, or to use your browser's saved passwords.</span></div>` : '');
 }
@@ -508,6 +515,8 @@ document.addEventListener('click', (e) => {
   if (cr) { api('/api/calendars', { remove: cr.dataset.calRemove }).then(() => openSettings()).catch((err) => toast(err.message, { kind: 'error' })); return; }
   if (e.target.closest('#gmail-open')) { $('gmail-form').hidden = false; $('gmail-open').hidden = true; $('g-email').focus(); return; }
   if (e.target.closest('[data-ms-open]')) { $('ms-connect').hidden = false; return; }
+  // Sign in with Microsoft on the card: straight to Microsoft's page, into the project picked under it (Personal at first).
+  if (e.target.closest('[data-ms-go]')) { $('ms-connect').hidden = false; $('ms-quick').click(); return; }
   const tc = e.target.closest('[data-term-cmd]');
   if (tc) { runInTerminal(tc.dataset.termCmd); return; }
   if (e.target.closest('[data-finish-setup]')) { finishSetup(); return; }
@@ -667,6 +676,7 @@ $('g-email').addEventListener('input', () => {
     if ($('g-email').value.trim() !== email || !found) return;
     const f = found;
     $('g-found').innerHTML = f.error ? esc(f.error) : f.unsupported ? `<span class="bad-text">${esc(f.unsupported)}</span>`
+      : f.kind === 'gmail' ? `<b>${esc(f.name)}.</b> No app password needed: sign in with Google instead. ${signInButton('google', { attrs: `data-g="signin" data-g-email="${esc(email)}"` })}`
       : `<b>${esc(f.name)}.</b> ${esc(f.helpText || '')}${f.help ? ` <a href="${safeHref(f.help)}" target="_blank" rel="noopener">Open</a>` : ''}`;
     $('g-connect').disabled = !!(f.unsupported || f.error);
     $('g-servers').hidden = !(f.kind === 'imap');

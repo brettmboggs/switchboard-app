@@ -219,9 +219,16 @@ async function addToComposer(textOrPromise) {
   ta.focus();
 }
 
+// One send at a time: the box is cleared only once the server has it, so
+// extra Enters pressed meanwhile (a double tap to end dictation that became a
+// triple) would read the same text and send it again. They are dropped.
+let queueSending = false;
 async function queueAct(kind, btn) {
   const t = termByKey(currentTerm); if (!t) return;
+  const sends = kind !== 'close' && kind !== 'interrupt';
+  if (sends && queueSending) return;
   stopDictation();
+  if (sends) queueSending = true;
   if (btn) btn.disabled = true;
   try {
     if (kind === 'close') { await api(termPath(t, 'close'), {}); closeTerminal(); currentTerm = null; toast('Session ended.'); }
@@ -254,7 +261,7 @@ async function queueAct(kind, btn) {
     }
     await load();
   } catch (e) { toast(e.message, { kind: 'error' }); }
-  finally { if (btn && btn.isConnected) btn.disabled = false; }
+  finally { if (sends) queueSending = false; if (btn && btn.isConnected) btn.disabled = false; }
 }
 
 document.addEventListener('click', (e) => {

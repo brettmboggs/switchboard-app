@@ -17,19 +17,18 @@ function renderGoogleCal() {
         <button class="btn btn--primary" type="button" data-g="add" ${gPick.calendars.some((c) => !c.added) ? '' : 'disabled'}>Add</button><button class="btn" type="button" data-g="cancel">Cancel</button><span id="g-msg" class="small"></span></div></div>`;
     return;
   }
-  if (!g.configured) { host.innerHTML = ''; return; }
   const accts = g.accounts || [];
   const line = (a) => {
     const em = esc(a.email || 'your account'), err = gPick?.email === a.email && gPick.error ? ` <span class="bad-text small">${esc(gPick.error)}</span>` : '';
     // Google signed Switchboard out of this one: its calendars stay; one click signs it in again.
     if (a.expired) return `<div class="cal-acct"><span>Google: <b>${em}</b> <span class="bad-text small">signed Switchboard out, so its calendars are paused</span></span>
-      <span class="form-row"><button class="btn btn--primary" type="button" data-g="signin" data-g-email="${em}">Sign in again</button><button class="btn btn--quiet" type="button" data-g="disconnect" data-g-email="${em}">Sign out</button></span></div>`;
+      <span class="form-row">${signInButton('google', { attrs: `data-g="signin" data-g-email="${em}"`, label: 'Sign in again' })}<button class="btn btn--quiet" type="button" data-g="disconnect" data-g-email="${em}">Sign out</button></span></div>`;
     return `<div class="cal-acct"><span>Google: <b>${em}</b>${a.calendars ? ` <span class="muted small">${a.calendars} calendar${a.calendars === 1 ? '' : 's'} added</span>` : ''}${err}</span>
       <span class="form-row"><button class="btn" type="button" data-g="find" data-g-email="${em}">${gPick?.busy && gPick.email === a.email ? 'Looking…' : a.calendars ? 'Add more' : 'Choose calendars'}</button><button class="btn btn--quiet" type="button" data-g="disconnect" data-g-email="${em}">Sign out</button></span></div>`;
   };
   host.innerHTML = accts.length
-    ? accts.map(line).join('') + `<div class="cal-acct"><span class="muted small">A work or school Google account too? Sign it in the same way.</span><button class="btn" type="button" data-g="signin">Add another Google account</button></div>`
-    : `<div class="cal-acct"><span>Read and change your Google calendars from Switchboard, personal and work.</span><button class="btn btn--primary" type="button" data-g="signin">Sign in with Google</button></div>`;
+    ? accts.map(line).join('') + `<div class="cal-acct"><span class="muted small">A work or school Google account too? Sign it in the same way.</span>${signInButton('google', { attrs: 'data-g="signin"', label: 'Add another Google account' })}</div>`
+    : `<div class="cal-acct"><span>Your Google calendars and mail, personal and work: pick the account on Google's page and you are in.</span>${signInButton('google', { attrs: 'data-g="signin"' })}</div>`;
 }
 
 async function gFind(email) {
@@ -47,7 +46,7 @@ document.addEventListener('click', async (e) => {
     // Open the tab first (the click allows it), then point it at Google's own page.
     const tab = window.open('', '_blank');
     try {
-      const r = await api('/api/google/start', { email });
+      const r = await api('/api/google/start', { email, ...(b.dataset.gWant ? { want: b.dataset.gWant.split(',') } : {}) });
       if (tab) tab.location = r.url; else location.href = r.url;
       toast(email ? `Google's sign-in is open in a new tab for ${email}. Sign in there, then come back.` : 'Google\'s sign-in is open in a new tab. Pick or add the account there, then come back.');
       // The new tab finishes the sign-in; when this page sees it, offer the calendars.
@@ -60,7 +59,8 @@ document.addEventListener('click', async (e) => {
         if (now.length) {
           clearInterval(t); renderCalendars();
           const back = now.find((a) => before.has(`${a.email}|x`));
-          if (back) toast(`Signed in to ${back.email} again. Its calendars are back.`); else gFind(now[0].email);
+          renderGmail();
+          if (back) toast(`Signed in to ${back.email} again. Its mail and calendars are back.`); else { toast(`${now[0].email} is connected. Pick which of its calendars to show.`); gFind(now[0].email); }
         }
         else if (!document.body.contains($('cal-google'))) clearInterval(t);
       }, 2000);

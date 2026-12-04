@@ -1,0 +1,10 @@
+/* Sign-in buttons (signinbtn.js): "Sign in with Google" and "Sign in with
+   Microsoft" look the way those services ask (white, their own logo, plain
+   dark words), so people know at a glance whose page opens. The logo's colours
+   are the only brand colours on the page (tokens.css, --brand-*). */
+.si-btn { display: inline-flex; align-items: center; gap: var(--sp-3); height: var(--signin-h); padding: 0 var(--sp-4); border-radius: var(--r-sm); border: 1px solid var(--signin-border); background: var(--signin-bg); color: var(--signin-fg); font: 500 var(--fs-base)/1 var(--font-body); white-space: nowrap; cursor: pointer; }
+.si-btn:hover { filter: brightness(.95); }
+.si-btn:focus-visible { outline: 2px solid var(--hud); outline-offset: 2px; }
+.si-btn:disabled { opacity: .6; cursor: default; }
+.si-logo { width: var(--signin-logo); height: var(--signin-logo); flex: none; }
+.si-row { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }

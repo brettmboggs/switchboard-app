@@ -1785,9 +1785,11 @@ own login and memories) was a map written in lib/terminals.js. It moved to the
 public copy; transcripts are looked for in `~/.claude` and then any
 `~/.claude-<name>` folder, so nothing needs listing twice.
 
-**The app updates itself by default (Nov 28 2026).** "Install updates on their
-own" is on unless someone turns it off in the app, and off in a git checkout,
-where someone may be working on the code. Brett: "I don't wanna have to
+**Every install updates itself by default (Nov 28 2026).** "Install updates on
+their own" is on unless someone turns it off, in the app and in a git checkout
+alike (Brett: "updates happen everywhere"). A checkout waits while it has edits
+of its own (`git status`), so code being worked on is never pulled over; it
+checks at start as well as every half hour. Brett: "I don't wanna have to
 re-download or anything." After an update the page says once "Switchboard is
 updated to x.y.z."
 
@@ -1808,3 +1810,47 @@ the owner's computer sends the work plans (organization accounts only) that ran
 the project's sessions in the last week, without history points; a member's
 board shows them beside its own plans unless it hears from that plan itself.
 Personal plans never travel, even when one ran a session in the project.
+
+**Problem reports travel over the relay, not to a service (Dec 3 2026).** Brett
+uses Switchboard daily on a Windows work laptop that can't be tested from his
+main Linux computer, and had no way to send what broke. Report a problem, and
+errors caught on the page or the server, make a report (lib/reports.js) that is
+kept locally and sent to the account's other computers over the encrypted relay,
+so it shows up where the fixing happens. Rejected: a hosted error tracker
+(Sentry and the like: paid past a point, and it would send personal data to a
+third party), GitHub issues (needs a token on every computer and would publish
+logs to a repo), and email (needs a send account and leaves copies). Automatic
+reports are capped at one per error per hour. They work whether or not a
+computer shares its sessions, since a report is not a session action. Would
+change if: Switchboard gets users outside one account, who would need a way to
+reach the maintainer. A work laptop on a different account sends to a shared
+project's owner over the one-to-one team chat (a `report` line, ignored by the
+chat view), only once that owner is ticked in Settings, System: a report holds
+logs, and the owner may be someone else (a teammate's errors are theirs).
+
+**Claude Code is installed by Anthropic's own installer, run and read by
+Switchboard (Dec 3 2026).** The old Install button typed `npm i -g … && claude`
+into a terminal, which needs Node and npm's registry and left failures as raw
+output. lib/claudesetup.js runs the installer claude.ai gives (PowerShell's
+`irm | iex` on Windows, curl and bash elsewhere), keeps its output, puts a
+failure in plain words and makes it a problem report. It never passes
+`-ExecutionPolicy Bypass` or otherwise gets around company policy; a blocked
+install says what to ask IT for. A copy found off the PATH is added to the
+server's own PATH, because a fresh Windows install only reaches new windows and
+Switchboard would otherwise say "not installed" until a sign-out. The
+OS-specific parts sit in this one file rather than lib/desktop.js because they
+are about one program's installer, not the desktop. Windows parts are untested
+here (Linux verified end to end, into a throwaway home folder).
+
+**Gmail signs in with Google, not only an app password (Dec 3 2026).** Brett's
+work mail is Google Workspace, where app passwords are often not allowed, so it
+could not connect. Sign in with Google now asks for mail and calendars at once
+(Google lets the person untick either) and adds the account's Gmail with
+`oauth: 'google'`: imapflow and nodemailer take Google's access token (XOAUTH2),
+so the reading, sorting, reply and archive code is unchanged and no new
+dependency is needed. Rejected: the Gmail API (a second copy of every mail
+action). `https://mail.google.com/` is a restricted scope: until the Google app
+is verified, Google shows its unverified-app screen, and a Workspace admin can
+block it (the page says so). Sign-in buttons use each service's own logo on
+white, as their brand rules ask; those colours are tokens used nowhere else.
+

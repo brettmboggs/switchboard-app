@@ -1,0 +1,27 @@
+/* Problem reports (reports.js): the Report a problem sheet, and the list in
+   Settings, System. A row is one line (computer, when, what), its details fold
+   open below; the list scrolls in its own box. */
+.pr-sheet { width: min(560px, 100%); }
+.pr-label { font-weight: 600; }
+.pr-sheet textarea { font-family: var(--font-body); font-size: var(--fs-base); resize: vertical; }
+.pr-what { margin: 0; font-size: var(--fs-sm); }
+.pr-foot { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-3); }
+.pr-result { font-size: var(--fs-sm); color: var(--fg-muted); min-width: 0; }
+
+.pr-list-wrap { display: grid; gap: var(--sp-2); margin-top: var(--sp-5); }
+.pr-list-head { display: flex; align-items: center; gap: var(--sp-2); }
+.pr-list-head .section-label { margin: 0 auto 0 0; }
+.pr-list { display: grid; max-height: 34vh; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--border-faint); }
+.pr-row { border-bottom: 1px solid var(--border-faint); }
+.pr-row > summary { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: var(--sp-3); align-items: center; padding: var(--sp-2) 0; cursor: pointer; list-style: none; }
+.pr-row > summary::-webkit-details-marker { display: none; }
+.pr-dev, .pr-when { white-space: nowrap; font-size: var(--fs-sm); color: var(--fg-muted); }
+.pr-dev { font-family: var(--font-mono); }
+.pr-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pr-kind { white-space: nowrap; font-size: var(--fs-xs); color: var(--fg-muted); }
+.pr-row.done .pr-text { color: var(--fg-muted); text-decoration: line-through; }
+.pr-body { display: grid; gap: var(--sp-2); padding: 0 0 var(--sp-3); }
+.pr-body pre { margin: 0; max-height: 30vh; overflow: auto; font: var(--fs-xs)/1.5 var(--font-mono); white-space: pre-wrap; word-break: break-word; background: var(--bg-raised); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-3); }
+.pr-acts { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.pr-empty { padding: var(--sp-3) 0; }
+.pr-sendto { display: grid; gap: var(--sp-1); }

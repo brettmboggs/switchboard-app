@@ -20,6 +20,9 @@
 <link rel="stylesheet" href="/css/components/field.css">
 <link rel="stylesheet" href="/css/components/dialog.css">
 <link rel="stylesheet" href="/css/components/keys.css">
+<link rel="stylesheet" href="/css/components/problems.css">
+<link rel="stylesheet" href="/css/components/claudesetup.css">
+<link rel="stylesheet" href="/css/components/signin.css">
 <link rel="stylesheet" href="/css/components/chart.css">
 <link rel="stylesheet" href="/css/components/speedtest.css">
 <link rel="stylesheet" href="/css/components/flips.css">
@@ -77,6 +80,7 @@
       <div class="rail-tools">
         <button class="rail-tool" id="open-windows" type="button" title="Open windows">Windows</button>
         <button class="rail-tool" id="refresh" type="button" title="Check everything now" aria-label="Check everything now">↻</button>
+        <button class="rail-tool" id="open-report" type="button" title="Report a problem">Report</button>
         <button class="rail-tool" id="open-settings" type="button">Settings</button>
       </div>
     </div>
@@ -190,6 +194,15 @@
     <div class="w-conns" id="new-list"></div>
   </div>
 </div>
+<div class="scrim" id="report-scrim" role="dialog" aria-modal="true" aria-label="Report a problem">
+  <form class="sheet pr-sheet" id="report-form">
+    <div class="sheet-head"><h2>Report a problem</h2><button class="btn btn--quiet" type="button" data-close="report-scrim">Close</button></div>
+    <label for="report-words" class="pr-label">What went wrong, and what were you doing?</label>
+    <textarea id="report-words" rows="5" placeholder="e.g. I pressed Connect on Outlook and nothing happened"></textarea>
+    <p class="muted pr-what" id="report-what"></p>
+    <div class="pr-foot"><span class="pr-result" id="report-result" aria-live="polite"></span><button class="btn btn--primary" type="submit" id="report-send">Send report</button></div>
+  </form>
+</div>
 <div class="scrim" id="keys-scrim" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
   <div class="sheet keys-sheet">
     <div class="sheet-head"><h2>Keyboard shortcuts</h2><button class="btn btn--quiet" type="button" data-close="keys-scrim">Close</button></div>
@@ -256,8 +269,8 @@
           <h4 class="section-label">Messages</h4>
         <div id="gmail-cards"></div>
         <div class="acct-card" id="gmail-add" data-conn="email">
-          <div class="acct-main"><b>Email</b><span class="acct-line">Gmail, iCloud, Yahoo, Fastmail, work mail and more</span></div>
-          <button class="btn" type="button" id="gmail-open">Add</button>
+          <div class="acct-main"><b>Email</b><span class="acct-line">Gmail and Google work mail in one click; iCloud, Yahoo, Fastmail and others by Other email</span></div>
+          <div class="si-row"><span id="gmail-google"></span><button class="btn" type="button" id="gmail-open">Other email</button></div>
           <form id="gmail-form" class="acct-form" hidden>
             <label for="g-email">Email address</label><input id="g-email" type="email" placeholder="you@example.com" required autocomplete="email">
             <span></span><p class="hint" id="g-found">Type your address and Switchboard finds your provider.</p>
@@ -278,7 +291,7 @@
           <div id="ms-status" class="acct-wide"></div>
           <div id="ms-connect" class="acct-form" hidden>
             <label for="ms-space">Project</label><select id="ms-space"></select>
-            <span></span><div class="form-row"><button class="btn btn--primary" type="button" id="ms-quick">Sign in with Microsoft</button><span id="ms-msg" class="small"></span></div>
+            <span></span><div class="form-row"><button class="si-btn" type="button" id="ms-quick"><svg viewBox="0 0 21 21" aria-hidden="true" class="si-logo"><rect x="1" y="1" width="9" height="9" fill="var(--brand-ms-red)"/><rect x="11" y="1" width="9" height="9" fill="var(--brand-ms-green)"/><rect x="1" y="11" width="9" height="9" fill="var(--brand-ms-blue)"/><rect x="11" y="11" width="9" height="9" fill="var(--brand-ms-yellow)"/></svg><span>Sign in with Microsoft</span></button><span id="ms-msg" class="small"></span></div>
             <span></span><details class="small"><summary class="muted">For IT admins: your organisation's own Microsoft sign-in</summary>
               <form id="ms-form" class="acct-form">
                 <label for="ms-tenant">Tenant ID</label><input id="ms-tenant" type="text">
@@ -420,6 +433,12 @@
           <p class="pane-lead">Test the internet here: download, upload, latency, jitter, packet loss, and how much latency rises when the line is busy (what makes calls stutter). It runs from this computer against Cloudflare's nearest server, takes about 25 seconds, and keeps past results on this computer only.</p>
           <button class="btn btn--primary" type="button" id="st-open">Test the network</button>
         </div>
+        <div class="pr-list-wrap">
+          <div class="pr-list-head"><h4 class="section-label">Problem reports</h4><button class="btn btn--quiet" type="button" id="pr-all">Show fixed too</button><button class="btn" type="button" data-report-open>Report a problem</button></div>
+          <p class="pane-lead">From every computer on your account: ones you report, and errors Switchboard catches on its own. They travel only between your own computers, encrypted, so a problem on one can be fixed from another.</p>
+          <div id="pr-sendto" class="pr-sendto" hidden></div>
+          <div id="pr-list" class="pr-list"></div>
+        </div>
       </section>
 
     </div>
@@ -485,6 +504,7 @@
 <script src="/js/notebook.js"></script>
 <script src="/js/notemarks.js"></script>
 <script src="/js/actions.js"></script>
+<script src="/js/reports.js"></script>
 <script src="/js/sessions.js"></script>
 <script src="/js/ci.js"></script>
 <script src="/js/checks.js"></script>
@@ -513,7 +533,9 @@
 <script src="/js/search.js"></script>
 <script src="/js/nav.js"></script>
 <script src="/js/keys.js"></script>
+<script src="/js/signinbtn.js"></script>
 <script src="/js/settings.js"></script>
+<script src="/js/claudesetup.js"></script>
 <script src="/js/jarviswave.js"></script>
 <script src="/js/jarvis.js"></script>
 <script src="/js/jarvisspeak.js"></script>

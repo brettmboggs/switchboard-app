@@ -34,7 +34,7 @@ html .rail .page-link[aria-current="page"] { background: var(--bg-selected); col
 .rail .page-link .n { font-family: var(--font-body); font-size: var(--fs-xs); font-weight: 600; color: var(--accent-text); }
 
 /* projects: always listed under the pages, like recent chats */
-.rail-projects { display: grid; gap: 1px; min-height: 0; }
+.rail-projects { display: grid; align-content: start; gap: 1px; flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 .rail h3 { margin: var(--sp-4) var(--sp-2) var(--sp-1); font: 600 var(--fs-xs) var(--font-body); color: var(--fg-muted); letter-spacing: 0; text-transform: none; opacity: 1; }
 .rail .space { padding: calc(var(--sp-1) * 1.5) var(--sp-2); font-size: var(--fs-base); color: var(--fg-soft); border-radius: var(--r-sm); gap: var(--sp-3); }
 .rail .space:hover { background: var(--bg-hover); color: var(--fg); }
@@ -43,7 +43,9 @@ html .rail .space[aria-current="page"], html .rail .space[aria-pressed="true"] {
 .rail .space .n { font-family: var(--font-body); font-weight: 600; }
 
 /* the foot */
-.rail-foot { border-top: 1px solid var(--border-faint); padding-top: var(--sp-3); }
+/* The projects list shrinks and scrolls in its own box when the window is short,
+   so it never runs over the foot: Settings stays on screen at any height. */
+.rail-foot { flex: none; border-top: 1px solid var(--border-faint); padding-top: var(--sp-3); }
 .rail-tool { border-radius: var(--r-sm); }
 
 /* Jarvis's panel drops from his orb at the top of the sidebar */

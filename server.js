@@ -69,6 +69,12 @@ import { route as bookRoutes } from './lib/routes/books.js';
 import { route as dashboardRoutes } from './lib/routes/dashboard.js';
 import { route as clientRoutes } from './lib/routes/clients.js';
 import { route as sessionNoteRoutes } from './lib/routes/sessionnotes.js';
+import { route as reportRoutes } from './lib/routes/reports.js';
+import { route as claudeSetupRoutes } from './lib/routes/claudesetup.js';
+import { findClaude } from './lib/claudesetup.js';
+import { keepLogs, makeReport, listReports, receiveReport } from './lib/reports.js';
+import { sendTeamReports } from './lib/reportsend.js';
+import { onChatReport } from './lib/chat.js';
 import { dueChecks } from './lib/dashboard.js';
 import { booksForBoard } from './lib/books.js';
 import { voiceStatus } from './lib/tts.js';
@@ -83,7 +89,7 @@ import { checksForBoard, startChecks } from './lib/browserchecks.js';
 import { routines } from './lib/routines.js';
 import { hookInLocal, startWebhooks, collect as collectWebhooks, hooks as webhookList } from './lib/webhooks.js';
 // Team chat first: it answers the Inbox's conversation routes for its own "team:" keys only.
-const ROUTES = [chatRoutes, boardRoutes, accountRoutes, settingsRoutes, connectionRoutes, sessionRoutes, systemRoutes, webhookRoutes, routineRoutes, pageRoutes, agentRoutes, checkRoutes, calendarRoutes, googleRoutes, sessionViewRoutes, sessionNoteRoutes, inboxRoutes, slashRoutes, projectRoutes, sortingRoutes, shareRoutes, costRoutes, feedRoutes, taskRoutes, granolaRoutes, fileRoutes, localFileRoutes, draftRoutes, jarvisRoutes, usageRoutes, speedtestRoutes, lightRoutes, mailtrackRoutes, bookRoutes, dashboardRoutes, clientRoutes, flipRoutes, aiRoutes];
+const ROUTES = [chatRoutes, boardRoutes, accountRoutes, settingsRoutes, connectionRoutes, sessionRoutes, systemRoutes, webhookRoutes, routineRoutes, pageRoutes, agentRoutes, checkRoutes, calendarRoutes, googleRoutes, sessionViewRoutes, sessionNoteRoutes, inboxRoutes, slashRoutes, projectRoutes, sortingRoutes, shareRoutes, costRoutes, feedRoutes, taskRoutes, granolaRoutes, fileRoutes, localFileRoutes, draftRoutes, jarvisRoutes, usageRoutes, speedtestRoutes, lightRoutes, mailtrackRoutes, bookRoutes, dashboardRoutes, clientRoutes, flipRoutes, aiRoutes, reportRoutes, claudeSetupRoutes];
 
 // How the page looks and opens, set in Settings, Appearance.
 // welcome: { done, seen: [setup ids], uses: [use ids], hideLeft } (see public/setup.js)
@@ -91,9 +97,9 @@ const ROUTES = [chatRoutes, boardRoutes, accountRoutes, settingsRoutes, connecti
 // Chat | Terminal switch overrides it). devChips, termGpu: the Sessions extras.
 // All in Settings, Look. (The old chatView switch is dropped.)
 // Before Nov 28 2026 automatic updates were off by default, and saving any setting
-// wrote that "off" down. In the app they are now on by default: once, an "off" kept
+// wrote that "off" down. They are now on by default everywhere: once, an "off" kept
 // from those days goes back to the default.
-if (updateState().app && !getSetting('autoUpdateDefaulted', false)) {
+if (!getSetting('autoUpdateDefaulted', false)) {
   const p = getSetting('prefs', {});
   if (p && p.autoUpdate === false) setSetting('prefs', { ...p, autoUpdate: null });
   setSetting('autoUpdateDefaulted', true);
@@ -117,6 +123,10 @@ function withSharedPlans(mine) {
 const PREFS = { theme: 'light', textSize: 'm', termSize: 13.5, startPage: 'now', voice: 'live', welcome: null, sessionView: 'chat', devChips: false, termGpu: true, autoUpdate: null, rundown: true, msgHidden: {}, connections: null, jvSpeakUp: false, jvBrief: true, jvPersona: '' };
 // Which coding agents are installed and signed in, checked at most once a minute.
 let agentCache = { at: 0, list: [] };
+// Claude Code put somewhere the PATH this server started with does not reach (a
+// fresh install on Windows): found and added, so it counts as installed (lib/claudesetup.js).
+try { findClaude(); } catch {}
+const resetAgents = () => { agentCache.at = 0; };
 const agentsNow = () => { if (Date.now() - agentCache.at > 60e3) agentCache = { at: Date.now(), list: installedAgents() }; return agentCache.list; };
 import { sessionsForBoard, lastHookAt, sessionFolders } from './lib/claude.js';
 import { pollGithub, liveGithub, github, watchFolders, repoFor, watchShared, ghLogin } from './lib/github.js';
@@ -132,12 +142,12 @@ import { alert } from './lib/notify.js';
 import { voiceState } from './lib/voice.js';
 import { nextDue } from './lib/capture.js';
 import { WebSocketServer } from 'ws';
-import { updateState, checkForUpdate, currentSha, applyUpdate } from './lib/update.js';
+import { updateState, checkForUpdate, currentSha, applyUpdate, cleanTree } from './lib/update.js';
 import { autoUpdateOk } from './lib/routes/system.js';
 import { MODE as SESSION_MODE } from './lib/terminals.js';
 import { syncStatus, signIn, startSync, onUnlocked } from './lib/sync.js';
 
-import { startRelay, restartRelay, relayState, remoteTerms, publishTerms, openRemote } from './lib/relay.js';
+import { startRelay, restartRelay, relayState, remoteTerms, publishTerms, openRemote, deviceId as relayDevice, shareReports } from './lib/relay.js';
 import { installedAgents, sampleActivity, listTerms, deliver, allLinks, feedLinked, attach } from './lib/terminals.js';
 import { microsoft, msConfig, pollMicrosoft, canWrite, chatMessages } from './lib/microsoft.js';
 import { friendlyError } from './lib/friendly.js';
@@ -145,6 +155,21 @@ import { friendlyError } from './lib/friendly.js';
 // Named in Activity Monitor, Task Manager and ps, instead of a bare "node".
 process.title = 'switchboard';
 const PORT = Number(process.env.SWITCHBOARD_PORT || 4747);
+// Problem reports (lib/reports.js): the server's own warnings and errors are kept
+// for them, and a request that failed or a crash makes one on its own.
+keepLogs();
+function serverReport(err, where) {
+  try {
+    const u = updateState();
+    const r = makeReport({ kind: 'auto', device: relayDevice(), version: `${u.pkg || '?'} (${u.sha || BUILD})`, details: [`Where: the server, ${where}`, `Error: ${err?.message || err}`, err?.stack ? `\n${err.stack}` : ''].filter(Boolean).join('\n') });
+    if (r) { shareReports(); sendTeamReports().catch(() => {}); }
+  } catch {}
+}
+// A teammate's report, over your one-to-one chat (they chose to send you theirs): kept, and passed to your other computers.
+onChatReport((r, from) => { if (receiveReport(r, from)) { shareReports(); changed(); } });
+setInterval(() => sendTeamReports().catch(() => {}), 2 * 60e3);
+// Only watched, not caught: a crash still restarts the server as before.
+process.on('uncaughtExceptionMonitor', (err, origin) => serverReport(err, origin === 'unhandledRejection' ? 'background work (crashed)' : 'a crash'));
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ALLOWED_HOSTS = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
 
@@ -199,6 +224,7 @@ async function boardState() {
     money: { mail: [...moneyFromMail(), ...microsoft().receipts].sort((a, b) => b.date - a.date), bills, paid, invoices, guesses: recurringGuesses(now) },
     sendAs: sendAddresses(),
     windows,
+    reports: (() => { try { return listReports().open; } catch { return 0; } })(),
     version: (() => { const u = updateState(); return { build: BUILD, pkg: u.pkg, sha: u.sha, channel: u.channel, behind: u.behind, subjects: u.subjects, error: u.error, busy: u.busy, app: u.app }; })(),
     platform: process.platform, sessionMode: SESSION_MODE,
     account: syncStatus(),
@@ -302,7 +328,7 @@ const server = createServer(async (req, res) => {
   try {
     // Each area of the board answers its own paths (lib/routes/); the first
     // one that responds ends the request.
-    const ctx = { req, res, path, url, changed, boardState, clients, PORT, PREFS, agentsNow };
+    const ctx = { req, res, path, url, changed, boardState, clients, PORT, PREFS, agentsNow, resetAgents };
     for (const route of ROUTES) {
       await route(ctx);
       if (res.headersSent || res.writableEnded) return;
@@ -311,6 +337,7 @@ const server = createServer(async (req, res) => {
     return send(res, 404, { error: 'Switchboard does not have that. Reload the page and try again.' });
   } catch (e) {
     console.error(e);
+    serverReport(e, `${req.method} ${path}`);
     return send(res, 500, { error: friendlyError(e, 'a service Switchboard uses') });
   }
 });
@@ -391,7 +418,8 @@ function startAll() {
   // Every 30 seconds: three small Graph requests. An open chat is also checked
   // every few seconds on its own (lib/conversation.js, public/js/convo.js).
   setInterval(() => pollMicrosoft().then(feedLinks).then(changed), 30e3);
-  currentSha().then(() => checkForUpdate()).then(changed);
+  // At start too, so a computer that was off for a while catches up at once.
+  currentSha().then(() => checkForUpdate()).then(async (u) => { changed(); if (u?.behind && !u.app && autoUpdateOk(PREFS) && await cleanTree()) applyUpdate().catch(() => {}); });
   startSync(changed);
   // Shared projects: their repos (names only) from this computer's folders in
   // the project, and what you are working on in it, for the others' Activity:
@@ -448,7 +476,7 @@ function startAll() {
   setInterval(publishTerms, 30e3);
   // A checkout with automatic updates on (Settings, About) updates itself when it is safe;
   // the app does the same through its reports (lib/routes/system.js).
-  setInterval(() => checkForUpdate().then((u) => { changed(); if (u.behind && !u.app && autoUpdateOk(PREFS)) applyUpdate().catch(() => {}); }), 30 * 60e3);
+  setInterval(() => checkForUpdate().then(async (u) => { changed(); if (u.behind && !u.app && autoUpdateOk(PREFS) && await cleanTree()) applyUpdate().catch(() => {}); }), 30 * 60e3);
   setInterval(() => deliver().then((n) => n && changed()).catch(() => {}), 5e3);
   // Agents without hooks: watch their screens, and tell the page when one goes busy or quiet.
   let lastStates = '';

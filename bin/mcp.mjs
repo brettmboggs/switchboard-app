@@ -187,7 +187,9 @@ const TOOLS = [
       properties: {
         folder: { type: 'string', description: 'Full path, or a folder name from the user\'s code folders.' },
         message: { type: 'string', description: 'The first message, typed in once the agent is ready.' },
-        agent: { type: 'string', description: 'claude (default), codex or gemini.' }
+        agent: { type: 'string', description: 'claude (default), codex or gemini.' },
+        model: { type: 'string', description: 'Claude only: the model to start on (opus, sonnet, haiku, a full model id, or opus[1m] for the long memory). Left out, Claude Code uses its own saved default, which a /model in any session changes; give it to be sure.' },
+        effort: { type: 'string', description: 'Claude only: how hard it thinks (low, medium, high, xhigh, max). Left out, Claude Code\'s default.' }
       },
       required: ['folder'], additionalProperties: false
     },
@@ -201,8 +203,8 @@ const TOOLS = [
         if (hits.length !== 1) throw new Error(hits.length ? `More than one folder is called "${want}": ${hits.map((f) => f.path).join(', ')}. Give the full path.` : `No folder "${want}" in the user's code folders. Give the full path.`);
         cwd = hits[0].path;
       }
-      const r = await sb('/api/terms', { cwd, agent: a.agent || 'claude', openedBy: ME, text: a.message, source: `${client} (agent)` });
-      return `Started session [${r.id}] in ${cwd}${a.message ? '; your message goes in as soon as it is ready' : ''}. Read it with switchboard_read_session (wait_seconds to wait until it finishes); end it with switchboard_end_session when its work is done.`;
+      const r = await sb('/api/terms', { cwd, agent: a.agent || 'claude', openedBy: ME, text: a.message, source: `${client} (agent)`, ...(a.model ? { model: String(a.model) } : {}), ...(a.effort ? { effort: String(a.effort) } : {}) });
+      return `Started session [${r.id}] in ${cwd}${a.model ? ` on ${a.model}` : ''}${a.message ? '; your message goes in as soon as it is ready' : ''}. Read it with switchboard_read_session (wait_seconds to wait until it finishes); end it with switchboard_end_session when its work is done.`;
     }
   },
   {

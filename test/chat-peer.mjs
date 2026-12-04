@@ -26,6 +26,7 @@ if (steps) {
       else if (what === 'seen') out.push(await chat.markSeen(a[0]));
       else if (what === 'typing') out.push(await chat.sendTyping(a[0]) ?? true);
       else if (what === 'alerts') out.push(getSetting('peerAlerts', []));
+      else if (what === 'report') out.push(await chat.postReport(a[0], a[1]));
       // A Switchboard that cheats: it signs an edit (or delete) of someone else's message with its own key and sends it.
       else if (what === 'forge') out.push(await chat._test.post(a[0].replace(/^team:/, ''), a[1]));
       else out.push({ error: 'unknown step ' + what });

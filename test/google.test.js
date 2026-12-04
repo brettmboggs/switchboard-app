@@ -17,7 +17,7 @@ const fake = createServer(async (req, res) => {
   if (req.url === '/token') {
     const p = new URLSearchParams(body), work = p.get('code') === 'work-code' || p.get('refresh_token') === 'refresh-work';
     const id_token = 'x.' + Buffer.from(JSON.stringify({ email: work ? 'me@work.example' : 'me@example.com' })).toString('base64url') + '.y';
-    return json({ access_token: work ? 'access-work' : 'access-1', expires_in: 3600, refresh_token: p.get('grant_type') === 'authorization_code' ? (work ? 'refresh-work' : 'refresh-1') : undefined, id_token });
+    return json({ access_token: work ? 'access-work' : 'access-1', expires_in: 3600, ...(work ? { scope: 'openid email https://www.googleapis.com/auth/calendar https://mail.google.com/' } : {}), refresh_token: p.get('grant_type') === 'authorization_code' ? (work ? 'refresh-work' : 'refresh-1') : undefined, id_token });
   }
   if (unauthorized && req.url.startsWith('/users')) return json({ error: { message: 'bad' } }, 401);
   if (req.url.startsWith('/users/me/calendarList')) return json({ items: [{ id: 'me@example.com', summary: 'Me', accessRole: 'owner', primary: true, backgroundColor: '#123456' }, { id: 'holidays', summary: 'Holidays', accessRole: 'reader' }] });
@@ -49,7 +49,8 @@ test('sign-in: only the click that started it can finish it, and only once', asy
   assert.ok((await g.finishGoogleSignIn({ state: 'made-up', code: 'c' })).error);
   assert.match((await g.finishGoogleSignIn({ error: 'access_denied' })).error, /did not allow/);
   const r = await g.finishGoogleSignIn({ state: u.searchParams.get('state'), code: 'the-code' });
-  assert.deepEqual(r, { ok: true, email: 'me@example.com' });
+  assert.deepEqual(r, { ok: true, email: 'me@example.com', mail: false, calendar: true });
+  assert.match(u.searchParams.get('scope'), /mail\.google\.com/, 'one sign-in asks for mail and calendars');
   const exchange = new URLSearchParams(seen.find((x) => x.url === '/token').body);
   assert.equal(exchange.get('code'), 'the-code');
   assert.ok(exchange.get('code_verifier').length >= 43, 'PKCE verifier sent');
@@ -88,7 +89,9 @@ test('a second (work) account signs in beside the first, and each calendar uses 
   const s = new URL(g.startGoogleSignIn(4747).url);
   assert.match(s.searchParams.get('prompt'), /select_account/, 'Google lets the person pick or add an account');
   assert.equal(new URL(g.startGoogleSignIn(4747, { email: 'me@work.example' }).url).searchParams.get('login_hint'), 'me@work.example');
-  assert.deepEqual(await g.finishGoogleSignIn({ state: s.searchParams.get('state'), code: 'work-code' }), { ok: true, email: 'me@work.example' });
+  assert.deepEqual(await g.finishGoogleSignIn({ state: s.searchParams.get('state'), code: 'work-code' }), { ok: true, email: 'me@work.example', mail: true, calendar: true });
+  assert.equal(g.googleHasMail('me@work.example'), true);
+  assert.equal(await g.googleAccessToken('me@work.example'), 'access-work', 'the token Gmail signs in with');
   assert.deepEqual(g.googleAccounts().map((a) => a.email), ['me@example.com', 'me@work.example']);
   assert.equal(g.googleAccount().email, 'me@example.com', 'the first stays first');
   await g.googleEvents({ calendarId: 'me@example.com', account: 'me@work.example' }, 0, 1);

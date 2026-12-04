@@ -423,8 +423,13 @@ export function makeShareCore({ store: S, crypto: C, call, friendlyError = (e) =
     }
     return out;
   }
+  // Usage forecasts (outAt, even, lands) move with the clock, so the list differs on every
+  // sync; saving it each time made every save echo back and save again (2026-11-30, ~75k
+  // requests a day). Sign a new entry when a reading changes, or every ten minutes.
+  const steady = (kind, list) => kind !== 'usage' ? list
+    : { b: Math.floor(Date.now() / 600e3), l: list.map((p) => [p.id, (p.windows || []).map((w) => [w.id, w.pct, w.resetsAt, w.reset])]) };
   async function ownEntry(id, kind, list, signPriv, me, ci = null) {
-    const h = await digest({ list, ci }), k = 'mine:' + kind;
+    const h = await digest({ list: steady(kind, list), ci }), k = 'mine:' + kind;
     let e = S.kvGet(id, k);
     if (!e || e.h !== h) { const at = Date.now(); e = { h, list, ci, at, sig: await C.sign(signPriv, mapBody(id, kind, me, { list, at, ci })) }; S.kvSet(id, k, e); }
     return { list: e.list, at: e.at, ...(e.ci ? { ci: e.ci } : {}), sig: e.sig };
@@ -669,7 +674,12 @@ export function makeShareCore({ store: S, crypto: C, call, friendlyError = (e) =
       meta.policy = policy.sig ? policy : outer?.meta?.policy || null;
       metas.set(x.id, meta);
       const doc = await buildDoc(x.id, space, meta, me, (await myKey()).signPriv, k.kinds, outer, x.members.map((m) => m.email));
-      const view = async (d) => digest({ m: d.meta, s: await Promise.all(SHARE_KINDS.map((kk) => openSec(d, kk, k.kinds?.[kk]))) });
+      // Rows compared in a fixed order: two computers list the same to-dos in different orders
+      // (no ORDER BY), and treating that as a change made them overwrite each other every
+      // few seconds (2026-11-30).
+      const byUid = (a) => Array.isArray(a) ? [...a].sort((x, y) => String(x?.uid).localeCompare(String(y?.uid))) : a;
+      const norm = (sec) => sec && typeof sec === 'object' && (Array.isArray(sec.rows) || Array.isArray(sec.dead)) ? { ...sec, rows: byUid(sec.rows), dead: byUid(sec.dead) } : sec;
+      const view = async (d) => digest({ m: d.meta, s: await Promise.all(SHARE_KINDS.map(async (kk) => norm(await openSec(d, kk, k.kinds?.[kk])))) });
       if (outer && await view(outer) === await view(doc)) return merged;
       const put = await req(`/v1/shares/${x.id}/doc`, { method: 'PUT', body: { body: await C.seal(doc, k.k), baseVersion: r.json.version, epoch: x.epoch } });
       if (put.status === 200) return merged;

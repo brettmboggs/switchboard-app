@@ -23,7 +23,9 @@ The frame changed too, not only the colours. **The sidebar**
 down the left, a shade darker than the page (`--bg-sidebar`): the wordmark with
 Jarvis's orb and What's new, Search or add, what needs you, the pages each with
 a line icon (`PAGE_ICONS` in core.js), every project always listed by group,
-and Windows, Check now and Settings at the foot. **Home** (still `#deck`,
+and Windows, Check now and Settings at the foot. In a short window the project
+list scrolls in its own box and the foot stays put, so Settings is always on
+screen. **Home** (still `#deck`,
 `deck.js`, `pages/deck.css`) dropped Jarvis's big core: a greeting and the date,
 weather and time; one large rounded Ask Jarvis bar with the mic and a round
 send button, like a chat app's message box; what he last said under it; and
@@ -377,6 +379,15 @@ conversations: who (600, an orange dot when unread), when, three lines of the
 newest message, and Add to message, Earlier and Hide, always visible; Clear
 all in the head. Hidden is for this list only (Inbox is untouched) and lasts
 until someone writes again (`prefs.msgHidden`, this computer's settings).
+
+**Problem reports** (`problems.css`, `public/js/reports.js`). Report a
+problem is an ordinary sheet: one question, a box for the person's words, a
+line saying exactly what goes with it, and Send report with its result beside
+it. The list in Settings, System is one line per report (computer in mono,
+when, what happened cut with "…", and whether it was reported or caught as an
+error); a click folds the details open in a mono block with Copy, Mark fixed
+and Delete. Fixed ones are muted and struck through. No orange: a report is
+not something that needs you right now.
 
 **Keys** (`keys.css`, `public/js/keys.js`). `kbd` is a small paper key cap
 in the mono face with a heavier bottom edge; two keys pressed together are

@@ -119,6 +119,11 @@
   --report-paper: #FFFFFF; --report-ink: #14181F; --report-ink-muted: #545E6B; --report-rule: #D9DEE5; --report-rule-faint: #EDF0F4;
   --report-accent: #0A6A87; --report-accent-soft: rgba(10, 106, 135, .12);
   --report-good: #13734A; --report-bad: #B42318; --report-warn: #8A5A00;
+  /* Sign-in buttons (signin.css): each service's own logo colours, as its brand
+     rules ask; only inside its logo, never anywhere else. */
+  --brand-google-blue: #4285F4; --brand-google-red: #EA4335; --brand-google-yellow: #FBBC05; --brand-google-green: #34A853;
+  --brand-ms-red: #F25022; --brand-ms-green: #7FBA00; --brand-ms-blue: #00A4EF; --brand-ms-yellow: #FFB900;
+  --signin-bg: #FFFFFF; --signin-fg: #1F1F1F; --signin-border: #747775; --signin-h: 40px; --signin-logo: 18px;
   --report-good-tint: #E6F4EC; --report-bad-tint: #FCEBEA; --report-warn-tint: #FBF1DD;
   --overlay-ink: rgba(10, 10, 12, .8);
   --border-inset: rgba(255, 255, 255, .08);

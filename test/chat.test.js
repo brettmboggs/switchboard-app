@@ -211,6 +211,19 @@ test('one-to-one: only the two of you, and a message to you alerts (and pushes) 
   assert.ok(!samBoard.channels.some((c) => c.key === dmJordan));
 });
 
+test('a problem report goes over the one-to-one chat to the owner, and is never shown as a message', async () => {
+  const got = [];
+  chat.onChatReport((r, from) => got.push([r.words, from]));
+  const report = { id: 'ab12'.repeat(5), at: Date.now(), deviceName: 'WORK-LAPTOP', os: 'Windows', kind: 'person', words: 'Outlook connect did nothing', details: '', logs: '' };
+  assert.equal(ok((await as('jordan', ['report', 'owner@example.com', report]))[0]), true);
+  await settle(); await catchUp();
+  assert.deepEqual(got, [['Outlook connect did nothing', 'jordan@example.com']]);
+  const convo = await chat.chatConversation(dmJordan, 100);
+  assert.ok(!JSON.stringify(convo).includes('Outlook connect'), 'not a message in the chat');
+  assert.equal((await as('jordan', ['report', 'nobody@example.com', report]))[0], false, 'no chat with them: nothing sent');
+  chat.onChatReport(() => {});
+});
+
 test('removed from the project: Sam reads nothing new, the others still do', async () => {
   await share.removeMember('acme', 'sam@example.com');
   ok(await chat.sendChat(project, { text: 'Sam has moved on to another job' }));

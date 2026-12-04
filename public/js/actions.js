@@ -210,8 +210,9 @@ function toSession(t) {
 }
 
 // ---------- Something went wrong: a failure on the page is never silent. One
-// line at the bottom, with Copy details (what failed, where, which version and
-// browser) to paste into a bug report. Nothing is sent anywhere.
+// line at the bottom, and the details (what failed, where, which version and
+// browser) go into a problem report (reports.js), which travels only between
+// the account's own computers. Report on the line adds the person's words.
 let lastOops = 0;
 function oops(err, where) {
   const msg = String(err?.message || err || 'Unknown error');
@@ -229,9 +230,9 @@ function oops(err, where) {
     where ? `At: ${where}` : '',
     err?.stack ? `\n${err.stack}` : ''
   ].filter(Boolean).join('\n');
-  toast(oopsWords(msg, where || err?.stack || ''), { kind: 'error', action: { label: 'Copy details', run: (b) => {
-    navigator.clipboard.writeText(details).then(() => { b.textContent = 'Copied'; }).catch(() => { b.textContent = 'Could not copy'; });
-  } } });
+  // Reported on its own (reports.js), so it reaches your other computers; Report adds your words to it.
+  if (typeof autoReport === 'function') autoReport(details);
+  toast(oopsWords(msg, where || err?.stack || ''), { kind: 'error', action: { label: 'Report', run: () => openReport(details) } });
   console.error('Switchboard:', details);
 }
 // Which part of the page it was, and what is worth trying, from the file it
@@ -240,11 +241,11 @@ const OOPS_AREA = { 'now.js': 'Now', 'rundown.js': 'the morning rundown', 'inbox
 function oopsWords(msg, where) {
   const file = (String(where).match(/\/js\/([a-z]+\.js)/) || [])[1];
   const area = OOPS_AREA[file] ? `${OOPS_AREA[file].charAt(0).toUpperCase()}${OOPS_AREA[file].slice(1)} hit a problem` : 'Something on this page hit a problem';
-  if (/Cannot read propert|undefined|null/i.test(msg)) return `${area}: something it shows was missing, often a connection that has not finished loading. Wait a moment or reload; if it keeps happening, use Copy details.`;
+  if (/Cannot read propert|undefined|null/i.test(msg)) return `${area}: something it shows was missing, often a connection that has not finished loading. Wait a moment or reload; if it keeps happening, press Report.`;
   if (/QuotaExceeded|quota/i.test(msg)) return `${area}: the browser's storage for Switchboard is full. Drafts may not be kept; clearing this site's data in the browser fixes it.`;
   if (/NotAllowedError|Permission/i.test(msg)) return `${area}: the browser did not allow it (a microphone, the clipboard or notifications). Allow it in the browser's site settings and try again.`;
   if (/is not a function|is not defined/i.test(msg)) return `${area}: part of the page did not load properly, often half way through an update. Reload the page.`;
-  return `${area}. Reload the page; if it happens again, use Copy details and send it along.`;
+  return `${area}. Reload the page; it has been noted; press Report to add what you were doing.`;
 }
 window.addEventListener('error', (e) => oops(e.error || e.message, e.filename ? `${e.filename}:${e.lineno}:${e.colno}` : ''));
 window.addEventListener('unhandledrejection', (e) => oops(e.reason, 'a promise'));

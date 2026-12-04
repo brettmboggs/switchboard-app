@@ -28,6 +28,7 @@
     "CONN_CATALOG",
     "CONN_CATS",
     "CONN_NEXT",
+    "CS",
     "CV",
     "CV_GAP",
     "CV_KEEP",
@@ -113,6 +114,8 @@
     "SH_MONEY_WORD",
     "SH_SESS_WORD",
     "SH_TOOL_WORD",
+    "SIGNIN_LOGO",
+    "SIGNIN_NAME",
     "SIZES",
     "SLASH_BUILTIN",
     "SOURCE",
@@ -174,6 +177,7 @@
     "appendMsgs",
     "applyPrefs",
     "applyUses",
+    "autoReport",
     "avatar",
     "bcDots",
     "bcEditing",
@@ -386,6 +390,12 @@
     "costFormOpen",
     "costsCard",
     "count",
+    "csCheck",
+    "csDraw",
+    "csFix",
+    "csInstall",
+    "csPanel",
+    "csPoll",
     "cssVar",
     "currentTerm",
     "curve",
@@ -752,6 +762,7 @@
     "nmWords",
     "noteForSession",
     "noteNewest",
+    "noteUpdated",
     "notesHead",
     "notesTab",
     "notesTabs",
@@ -784,6 +795,7 @@
     "openNewTerm",
     "openPage",
     "openProject",
+    "openReport",
     "openSettings",
     "openSetup",
     "openShare",
@@ -820,6 +832,10 @@
     "plainLine",
     "plainOrFold",
     "pollSharedSession",
+    "prAll",
+    "prDetails",
+    "prPage",
+    "prVersion",
     "profileCard",
     "profileOf",
     "projDraft",
@@ -836,6 +852,7 @@
     "pullConvo",
     "pushHist",
     "queueAct",
+    "queueSending",
     "railOf",
     "reEnd",
     "readProfileForm",
@@ -895,6 +912,7 @@
     "renderProject",
     "renderProjects",
     "renderRemove",
+    "renderReports",
     "renderSessions",
     "renderSettings",
     "renderShare",
@@ -990,6 +1008,7 @@
     "showPane",
     "showPill",
     "showReset",
+    "signInButton",
     "since",
     "slash",
     "slashCache",
@@ -1440,6 +1459,15 @@
       "sessionBuildWord",
       "termBuild"
     ],
+    "public/js/claudesetup.js": [
+      "CS",
+      "csPanel",
+      "csFix",
+      "csDraw",
+      "csCheck",
+      "csInstall",
+      "csPoll"
+    ],
     "public/js/client.js": [
       "CLIENT",
       "CLIENTS",
@@ -1607,7 +1635,8 @@
       "renderShell",
       "row",
       "isSel",
-      "empty"
+      "empty",
+      "noteUpdated"
     ],
     "public/js/costs.js": [
       "CADENCE_WORD",
@@ -2026,6 +2055,15 @@
     "public/js/remove.js": [
       "renderRemove"
     ],
+    "public/js/reports.js": [
+      "prVersion",
+      "prPage",
+      "prDetails",
+      "openReport",
+      "autoReport",
+      "prAll",
+      "renderReports"
+    ],
     "public/js/routines.js": [
       "routineIdeas",
       "ideasOpen",
@@ -2248,6 +2286,11 @@
       "renderShare",
       "shareInvites",
       "onlyMeButton"
+    ],
+    "public/js/signinbtn.js": [
+      "SIGNIN_LOGO",
+      "SIGNIN_NAME",
+      "signInButton"
     ],
     "public/js/slowwin.js": [
       "openInBrowser"
@@ -2472,6 +2515,7 @@
       "stopDictation",
       "startDictation",
       "addToComposer",
+      "queueSending",
       "queueAct",
       "dropZone"
     ],
