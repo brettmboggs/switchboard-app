@@ -166,7 +166,8 @@ function renderGmail() {
     return card({ name: esc(g.name || 'Gmail'), line: live.ok === false ? esc(live.error) : esc(g.email) + (g.google ? ' · signed in with Google' : ''), bad: live.ok === false, actions: `${again}<button class="btn btn--quiet" type="button" data-remove-gmail="${esc(g.email)}">Remove</button>` });
   }).join('');
   // Gmail and Google Workspace in one click; any other provider by Other email.
-  $('gmail-google').innerHTML = signInButton('google', { attrs: 'data-g="signin"' });
+  // No Google sign-in key on this computer yet: say how to get it (googlecal.js) instead of a button that can't work.
+  $('gmail-google').innerHTML = SET.google?.configured ? signInButton('google', { attrs: 'data-g="signin"' }) : SET.google?.offer ? '<button class="btn btn--primary" type="button" data-gkey="accept">Use the Google sign-in key</button>' : '<span class="muted small">Sign in with Google: send this computer the key from your other one (Calendars, Send sign-in key).</span>';
   $('gmail-add').querySelector('b').textContent = SET.gmail.length ? 'Add another email account' : 'Email';
 }
 

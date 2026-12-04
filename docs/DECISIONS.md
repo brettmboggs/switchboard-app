@@ -1854,3 +1854,13 @@ is verified, Google shows its unverified-app screen, and a Workspace admin can
 block it (the page says so). Sign-in buttons use each service's own logo on
 white, as their brand rules ask; those colours are tokens used nowhere else.
 
+**The Google sign-in key travels between your own accounts, not in the code (Dec 3
+2026).** Google says a desktop app's client secret is not confidential, but
+switchboard-app is public and Google's leak scanners can disable a secret found
+there. A computer that has the key (~/.config/switchboard/google-client.json)
+offers Send sign-in key to the people in projects it owns; it goes over the
+one-to-one team chat (a `gclient` line, sealed for the two accounts, never shown
+as a message), and the other computer keeps it only after Use it. Would change
+if: Google verifies the app and the key can ship with releases, or the sync
+service hands it to signed-in accounts.
+

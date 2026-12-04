@@ -6,6 +6,18 @@
 let gPick = null;   // { calendars, email, error, busy } while the list of the account's calendars is open
 // One line per Google account (a personal one and a work one, say), each with
 // its own Choose calendars and Sign out, and Add another Google account below.
+// Google sign-in's key between your own accounts (lib/routes/google.js): on a
+// computer without it, Use it when your other account has sent it, else how to
+// send it; on one with it, Send sign-in key to the accounts in projects you own.
+function gKeyHtml() {
+  const g = SET?.google || {};
+  if (!g.configured) {
+    if (g.offer) return `<div class="cal-acct"><span><b>${esc(g.offer.from)}</b> sent this computer Google sign-in. Use it to sign in with Google here.</span><span class="form-row"><button class="btn btn--primary" type="button" data-gkey="accept">Use it</button><button class="btn btn--quiet" type="button" data-gkey="decline">No</button></span></div>`;
+    return `<div class="cal-acct"><span class="muted small">Google sign-in is not set up on this computer yet. On the computer where it works (signed in to the account that shares a project with this one), open Settings, Connections, Calendars and press Send sign-in key. Use it then shows up here.</span></div>`;
+  }
+  return (g.keyTargets || []).map((t) => `<div class="cal-acct"><span class="muted small">Sign in with Google on ${esc(t.name)}'s computer too (your other account?): send it this computer's sign-in key, privately over your team chat.</span><button class="btn" type="button" data-gkey="send" data-gkey-to="${esc(t.email)}">Send sign-in key</button></div>`).join('');
+}
+
 function renderGoogleCal() {
   const host = $('cal-google'); if (!host || !SET) return;
   if (gPick?.calendars && host.querySelector('[data-g-pick]')) return;   // ticks stay put
@@ -26,9 +38,10 @@ function renderGoogleCal() {
     return `<div class="cal-acct"><span>Google: <b>${em}</b>${a.calendars ? ` <span class="muted small">${a.calendars} calendar${a.calendars === 1 ? '' : 's'} added</span>` : ''}${err}</span>
       <span class="form-row"><button class="btn" type="button" data-g="find" data-g-email="${em}">${gPick?.busy && gPick.email === a.email ? 'Looking…' : a.calendars ? 'Add more' : 'Choose calendars'}</button><button class="btn btn--quiet" type="button" data-g="disconnect" data-g-email="${em}">Sign out</button></span></div>`;
   };
-  host.innerHTML = accts.length
+  if (!g.configured) { host.innerHTML = gKeyHtml(); return; }
+  host.innerHTML = gKeyHtml() + (accts.length
     ? accts.map(line).join('') + `<div class="cal-acct"><span class="muted small">A work or school Google account too? Sign it in the same way.</span>${signInButton('google', { attrs: 'data-g="signin"', label: 'Add another Google account' })}</div>`
-    : `<div class="cal-acct"><span>Your Google calendars and mail, personal and work: pick the account on Google's page and you are in.</span>${signInButton('google', { attrs: 'data-g="signin"' })}</div>`;
+    : `<div class="cal-acct"><span>Your Google calendars and mail, personal and work: pick the account on Google's page and you are in.</span>${signInButton('google', { attrs: 'data-g="signin"' })}</div>`);
 }
 
 async function gFind(email) {
@@ -37,6 +50,17 @@ async function gFind(email) {
   catch (err) { gPick = { error: err.message, email }; }
   renderGoogleCal();
 }
+
+document.addEventListener('click', async (e) => {
+  const k = e.target.closest('[data-gkey]');
+  if (!k) return;
+  k.disabled = true;
+  try {
+    if (k.dataset.gkey === 'send') { await api('/api/google/key/send', { email: k.dataset.gkeyTo }); toast(`Sent. On that computer, Settings, Connections shows Use it under Calendars (within a couple of minutes).`); }
+    else { await api('/api/google/key/' + k.dataset.gkey, {}); toast(k.dataset.gkey === 'accept' ? 'Google sign-in is set up here. Press Sign in with Google.' : 'Left as it was.'); }
+    SET = await api('/api/settings'); renderCalendars(); renderGmail();
+  } catch (err) { toast(err.message, { kind: 'error' }); k.disabled = false; }
+});
 
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-g]');

@@ -37,6 +37,7 @@ process.env.SWITCHBOARD_GOOGLE_API = base;
 process.env.SWITCHBOARD_GOOGLE_TOKEN = base + '/token';
 process.env.SWITCHBOARD_GOOGLE_CLIENT_ID = 'client-id';
 process.env.SWITCHBOARD_GOOGLE_CLIENT_SECRET = 'client-secret';
+process.env.SWITCHBOARD_GOOGLE_CLIENT = join(process.env.SWITCHBOARD_DATA, 'cfg', 'google-client.json');   // never the real one
 const g = await import('../lib/google.js');
 const cal = { calendarId: 'me@example.com' };
 
@@ -109,6 +110,14 @@ test('when Google stops accepting the sign-in it says to sign in again; Sign out
   g.googleDisconnect();
   assert.equal(g.googleAccount(), null);
   await assert.rejects(g.googleCalendars(), (e) => e.signin === true && /not connected/.test(e.message));
+});
+
+test('a key sent from your other account is saved private to you, and a broken one is refused', async () => {
+  const { readFileSync, statSync } = await import('node:fs');
+  assert.throws(() => g.saveClientConfig({ clientId: 'x', clientSecret: 'y' }), /not complete/);
+  g.saveClientConfig({ clientId: '1234-abc.apps.example.com', clientSecret: 'TEST-secret_123' });
+  assert.deepEqual(JSON.parse(readFileSync(process.env.SWITCHBOARD_GOOGLE_CLIENT, 'utf8')), { clientId: '1234-abc.apps.example.com', clientSecret: 'TEST-secret_123' });
+  if (process.platform !== 'win32') assert.equal(statSync(process.env.SWITCHBOARD_GOOGLE_CLIENT).mode & 0o777, 0o600);
 });
 
 test.after(() => fake.close());

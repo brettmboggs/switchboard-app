@@ -224,6 +224,17 @@ test('a problem report goes over the one-to-one chat to the owner, and is never 
   chat.onChatReport(() => {});
 });
 
+test('the Google sign-in key goes over the one-to-one chat and is never shown as a message', async () => {
+  const got = [];
+  chat.onChatGoogleClient((c, from) => got.push([c.clientId, c.clientSecret, from]));
+  const key = { clientId: '1234-abc.apps.example.com', clientSecret: 'TEST-secret_123' };
+  assert.equal(ok((await as('jordan', ['gclient', 'owner@example.com', key]))[0]), true);
+  await settle(); await catchUp();
+  assert.deepEqual(got, [['1234-abc.apps.example.com', 'TEST-secret_123', 'jordan@example.com']]);
+  assert.ok(!JSON.stringify(await chat.chatConversation(dmJordan, 100)).includes('TEST-secret'));
+  chat.onChatGoogleClient(() => {});
+});
+
 test('removed from the project: Sam reads nothing new, the others still do', async () => {
   await share.removeMember('acme', 'sam@example.com');
   ok(await chat.sendChat(project, { text: 'Sam has moved on to another job' }));

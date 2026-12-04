@@ -74,7 +74,8 @@ import { route as claudeSetupRoutes } from './lib/routes/claudesetup.js';
 import { findClaude } from './lib/claudesetup.js';
 import { keepLogs, makeReport, listReports, receiveReport } from './lib/reports.js';
 import { sendTeamReports } from './lib/reportsend.js';
-import { onChatReport } from './lib/chat.js';
+import { onChatReport, onChatGoogleClient } from './lib/chat.js';
+import { offerGoogleClient } from './lib/routes/google.js';
 import { dueChecks } from './lib/dashboard.js';
 import { booksForBoard } from './lib/books.js';
 import { voiceStatus } from './lib/tts.js';
@@ -166,6 +167,8 @@ function serverReport(err, where) {
   } catch {}
 }
 // A teammate's report, over your one-to-one chat (they chose to send you theirs): kept, and passed to your other computers.
+// This app's Google sign-in key from your own other account: waits for Use it (Settings, Connections).
+onChatGoogleClient((client, from, at) => { if (offerGoogleClient(client, from, at)) changed(); });
 onChatReport((r, from) => { if (receiveReport(r, from)) { shareReports(); changed(); } });
 setInterval(() => sendTeamReports().catch(() => {}), 2 * 60e3);
 // Only watched, not caught: a crash still restarts the server as before.
