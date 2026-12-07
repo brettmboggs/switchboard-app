@@ -703,6 +703,17 @@ motion turns all of that off. The panel shows the conversation (your words
 right and muted, its answers left with a cyan rule), a message box with the mic,
 the model in use and a mute switch.
 
+### Find in a session's chat (components/chatfind.css, .fnd-*)
+Ctrl F, or Find on a session's bar, opens a bar at the top right of the Chat
+view: a search icon, the box, the count ("3 of 12", in mono), previous, next and
+close. Under it, the matches as rows: who said it and when on one line (you in
+blue, tools muted), then two lines of the words around the match with the
+matched words on the find yellow (--find-mark). The list scrolls in its own box
+(--chatfind-list-h). Opening one scrolls the message to the middle, lights its
+words with the same yellow (the CSS Custom Highlight API, so the message's own
+nodes are untouched) and washes the message in --con-lit for a moment. Console
+colours, as the chat around it; never orange.
+
 ### Past Local AI chats (pages/sessions.css, .lc-*)
 Under the Sessions list, only while a Local AI chat is open: a "Past chats"
 heading, then one quiet row per chat (its first message cut with "…", how long

@@ -1864,3 +1864,15 @@ as a message), and the other computer keeps it only after Use it. Would change
 if: Google verifies the app and the key can ship with releases, or the sync
 service hands it to signed-in accounts.
 
+**Find in a session's chat keeps its index in memory, not in the database (Dec 6
+2026).** Claude Code's transcript is already the record, so a copy in SQLite
+would only go stale and grow. Reading a 30 MB transcript into a word list takes
+about a third of a second the first time; after that only the lines added are
+read, and a search takes a few milliseconds. Three transcripts are kept, and
+one unused for 15 minutes is dropped. Close matches are worked out here (edits,
+a light English stem, word starts) rather than with a search library, so no
+dependency is added. Matches by meaning ("where we argued about caching")
+would need the local model and are not done. The matched words are lit with
+the CSS Custom Highlight API, so the chat's own nodes stay as they are. Would
+change if: searching every session at once (Ctrl K) is wanted, when a
+saved index starts to pay.

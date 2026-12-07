@@ -162,6 +162,8 @@
   --con-fg-dim: #B2B2BA;       /* tool buttons and the bar's words: 7:1 on --con-bg-2 */
   --con-inline: rgba(255, 255, 255, .07);
   --con-lit: rgba(120, 165, 222, .20);   /* the line a file link points at (fileview.css); blue, as orange means "needs you" */
+  --find-mark: rgba(255, 216, 77, .30);   /* a word Find matched in a session's chat (components/chatfind.css): the find-in-page yellow, never orange */
+  --chatfind-w: 460px; --chatfind-list-h: 22rem;   /* the Find bar over a session's chat, and its list of matches before it scrolls */
   --con-shadow: 0 0 40px rgba(0, 0, 0, .45);
 }
 

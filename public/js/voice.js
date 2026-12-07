@@ -229,6 +229,7 @@ async function queueAct(kind, btn) {
   if (sends && queueSending) return;
   stopDictation();
   if (sends) queueSending = true;
+  if (sends && cv?.hist && cv.key === t.key) chatLeavePlace();   // reading further back (Find): back to the live end to see it go in
   if (btn) btn.disabled = true;
   try {
     if (kind === 'close') { await api(termPath(t, 'close'), {}); closeTerminal(); currentTerm = null; toast('Session ended.'); }

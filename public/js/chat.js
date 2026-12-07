@@ -9,6 +9,8 @@
 // (lib/routes/sessionview.js); this file appends only what is new, keeps about
 // 150 messages on screen with "Show earlier", and follows the bottom until
 // the user scrolls up. Agent text is drawn with DOM nodes, never as HTML.
+// Find (public/js/chatfind.js) can open it at a place further back (cv.hist):
+// it then reads on as you scroll down, and "Back to latest" returns.
 // One of the page's scripts in public/js, loaded in order by index.html; they
 // share one scope, so names defined in an earlier file are usable here.
 
@@ -79,7 +81,8 @@ document.addEventListener('click', (e) => {
     answerMenu(i); return;
   }
   if (e.target.closest('[data-chat-earlier]')) { chatEarlier(); return; }
-  if (e.target.closest('#chat-jump')) { chatToBottom(true); return; }
+  if (e.target.closest('[data-chat-later]')) { chatLater(); return; }
+  if (e.target.closest('#chat-jump')) { if (cv?.hist) chatLeavePlace(); else chatToBottom(true); return; }
   const cp = e.target.closest('[data-chat-copy]');
   if (cp) {
     const code = cp.closest('.cm-code')?.querySelector('code')?.textContent || '';
@@ -97,6 +100,7 @@ function chatHost() {
       ${store.get('viewAsked', false) ? '' : `<div class="chat-first" id="chat-first" role="note"><p><b>Sessions open as a chat now.</b> Prefer Claude's own terminal? Pick one; you can change it any time in Settings, General, or with Chat | Terminal on a session.</p><div class="cf-btns"><button type="button" class="btn btn--primary btn--sm" data-view-pick="chat">Keep chat</button><button type="button" class="btn btn--sm" data-view-pick="term">Use the terminal</button></div></div>`}
       <button class="btn btn--sm chat-earlier" type="button" data-chat-earlier hidden>Show earlier</button>
       <div class="chat-list" id="chat-list" aria-label="Conversation"></div>
+      <button class="btn btn--sm chat-earlier" type="button" data-chat-later hidden>Show later</button>
       <div class="chat-live" id="chat-live" aria-live="polite"></div></div></div>
     <button class="btn btn--sm chat-jump" id="chat-jump" type="button" hidden>Jump to latest <span aria-hidden="true">↓</span></button>`;
   $('term-host').after(host);
@@ -104,6 +108,8 @@ function chatHost() {
   sc.addEventListener('scroll', () => {
     if (!cv) return;
     const near = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 48;
+    // Opened at a place further back (Find): reaching the bottom reads on.
+    if (cv.hist) { if (sc.scrollHeight - sc.scrollTop - sc.clientHeight < 400) chatLater(); return; }
     if (near) { cv.stick = true; cv.auto = false; $('chat-jump').hidden = true; }
     else if (!cv.auto) cv.stick = false;
   }, { passive: true });
@@ -169,6 +175,7 @@ function openChat(key) {
     return;
   }
   clearInterval(cv?.menuTimer);
+  chatFindReset();
   cv = { key, id: t.id, file: null, start: 0, end: 0, items: [], first: 0, tools: new Map(), ids: new Set(), stick: true, auto: false, busy: false, again: false, lastFetch: 0, why: null, menu: null, menuTimer: null };
   cv.menuTimer = setInterval(watchMenu, 1500);
   watchMenu();
@@ -188,6 +195,7 @@ function closeChat() {
   if (host) host.hidden = true;
   if (!cv) return;
   clearInterval(cv.menuTimer);
+  chatFindReset();
   cv = null;
   $('chat-list').textContent = '';
   $('chat-live').textContent = '';
@@ -196,6 +204,8 @@ function closeChat() {
 async function fetchChat() {
   const c = cv;
   if (!c) return;
+  // Opened at a place further back: what is new waits for "Back to latest".
+  if (c.hist) { c.lastFetch = Date.now(); return; }
   if (c.busy) { c.again = true; return; }
   c.busy = true; c.lastFetch = Date.now();
   try {
@@ -389,6 +399,7 @@ function chatDoing() {
 function renderChatLive() {
   const el = $('chat-live'), t = termByKey(cv?.key);
   if (!el || !t) return;
+  if (cv.hist) { el.textContent = ''; el.dataset.html = ''; return; }   // back in the conversation: what is happening now waits
   let html = '';
   const q = cv.menu;
   if (q) {

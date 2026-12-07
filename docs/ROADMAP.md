@@ -387,6 +387,10 @@ Open, in order:
 
 ## Done recently
 
+- Find in a session's chat (Dec 6, Brett): Ctrl F or Find on a session's bar
+  searches the whole conversation with close matching and opens the chat right
+  at a match; Jarvis (find_in_session). Next, when wanted: every session,
+  ended ones too, from Ctrl K; matching by meaning with the local model.
 - Notes made from a session (Nov 20, Brett): Make notes page ("(repo) - Notes",
   shared by the repo's sessions) and a jot line on each session; done notes and
   answered or brought-in messages leave the list beside it; Jarvis (note_session,

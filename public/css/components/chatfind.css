@@ -1,0 +1,37 @@
+/* Find in a session's chat (public/js/chatfind.js): a bar at the top right of
+   the Chat view, the list of matches under it, and the match lit up in the
+   conversation. Console colours, as the chat around it. */
+.chat-find { position: absolute; top: var(--sp-3); right: var(--sp-5); z-index: var(--z-popover); width: min(var(--chatfind-w), calc(100% - 2 * var(--sp-5))); display: flex; flex-direction: column; gap: var(--sp-1); }
+.chat-find[hidden] { display: none; }
+.fnd-bar { display: flex; align-items: center; gap: var(--sp-1); padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-3); background: var(--con-bg-3); border: 1px solid var(--con-border-2); border-radius: var(--r-md); box-shadow: var(--con-shadow); }
+.fnd-bar:focus-within { border-color: var(--hud); }
+.fnd-icon { flex: none; width: var(--fs-lg); height: var(--fs-lg); fill: none; stroke: var(--con-muted); stroke-width: 2; stroke-linecap: round; }
+#fnd-q { flex: 1 1 auto; min-width: 0; padding: var(--sp-2) var(--sp-1); background: transparent; border: 0; outline: 0; color: var(--con-fg); font: var(--fs-base) var(--font-body); }
+#fnd-q::placeholder { color: var(--con-muted); }
+.fnd-count { flex: none; padding: 0 var(--sp-2); color: var(--con-muted); font: var(--fs-sm) var(--font-mono); white-space: nowrap; }
+.fnd-count.none { color: var(--con-fg-soft); }
+.fnd-btn { flex: none; display: grid; place-items: center; width: var(--sp-7); height: var(--sp-7); padding: 0; background: transparent; border: 0; border-radius: var(--r-sm); color: var(--con-fg-soft); cursor: pointer; }
+.fnd-btn:hover { background: var(--con-bg-2); color: var(--con-fg); }
+.fnd-btn:focus-visible { outline: 2px solid var(--hud); outline-offset: -2px; }
+.fnd-btn svg { width: var(--fs-lg); height: var(--fs-lg); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The matches: who and when on one line, the words around the match under it. */
+.fnd-list { max-height: var(--chatfind-list-h); overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-1); background: var(--con-bg-3); border: 1px solid var(--con-border-2); border-radius: var(--r-md); box-shadow: var(--con-shadow); scrollbar-width: thin; scrollbar-color: var(--con-thumb) transparent; }
+.fnd-list[hidden] { display: none; }
+.fnd-hit { display: flex; flex-direction: column; gap: calc(var(--sp-1) / 2); width: 100%; padding: var(--sp-2) var(--sp-3); background: transparent; border: 0; border-radius: var(--r-sm); color: var(--con-fg); text-align: left; cursor: pointer; font: inherit; }
+.fnd-hit:hover { background: var(--con-bg-2); }
+.fnd-hit[aria-selected="true"] { background: var(--con-selection); }
+.fnd-meta { display: flex; align-items: baseline; gap: var(--sp-2); min-width: 0; font-size: var(--fs-xs); white-space: nowrap; }
+.fnd-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--con-fg-soft); font-weight: 600; }
+.fnd-who.user { color: var(--hud-text); }
+.fnd-who.tool, .fnd-who.result, .fnd-who.note { color: var(--con-muted); font-weight: 500; }
+.fnd-when { flex: none; margin-left: auto; color: var(--con-muted); font-family: var(--font-mono); }
+.fnd-snip { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--con-fg-soft); font-size: var(--fs-sm); line-height: var(--lh); overflow-wrap: anywhere; }
+.fnd-snip mark { background: var(--find-mark); color: var(--con-fg-strong); border-radius: var(--r-xs); }
+.fnd-note { margin: 0; padding: var(--sp-3); color: var(--con-muted); font-size: var(--fs-sm); }
+
+/* In the conversation: the matched words, and the message itself for a moment. */
+::highlight(chat-find) { background-color: var(--find-mark); color: var(--con-fg-strong); }
+.cm.cm-found { animation: cm-found 2.4s ease-out; border-radius: var(--r-sm); }
+@keyframes cm-found { 0%, 35% { background: var(--con-lit); box-shadow: 0 0 0 var(--sp-2) var(--con-lit); } 100% { background: transparent; box-shadow: 0 0 0 var(--sp-2) transparent; } }
+@media (prefers-reduced-motion: reduce) { .cm.cm-found { animation: none; background: var(--con-lit); } }

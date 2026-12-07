@@ -143,7 +143,11 @@ function jvAct(a) {
   if (a.reading) { inboxTab = 'reading'; store.set('inboxTab', inboxTab); BK.what = 'books'; }
   if (a.flipCheck) { flAsk(a.flipCheck); if (page !== 'flips') location.hash = '#flips'; return; }
   if (a.go) { location.hash = '#' + a.go; return; }
-  if (a.open) { currentTerm = a.open; store.set('term', currentTerm); if (location.hash !== '#sessions') location.hash = '#sessions'; else render(); }
+  if (a.open) {
+    if (a.find && !chatOn(a.open)) { chatModes[a.open] = 'chat'; store.set('chatModes', chatModes); }
+    currentTerm = a.open; store.set('term', currentTerm); if (location.hash !== '#sessions') location.hash = '#sessions'; else render();
+    if (a.find) chatFindFor(a.open, a.find);
+  }
 }
 
 // A fresh start after a few quiet minutes: Jarvis is for quick things, and an

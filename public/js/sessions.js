@@ -118,6 +118,7 @@ function renderTermBar() {
     <div class="tb-meta">${meta}</div>
     <div class="tb-actions">
       ${chatToggle(t)}
+      ${chatOn(t.key) ? `<button class="tb-btn" type="button" data-chat-find title="Find anything said in this session (${MOD} F)">Find</button>` : ''}
       <button class="tb-btn" type="button" data-tsize="-1" title="Smaller text" ${size <= 11 ? 'disabled' : ''}>A−</button>
       <button class="tb-btn" type="button" data-tsize="1" title="Bigger text" ${size >= 18 ? 'disabled' : ''}>A+</button>
       <button class="tb-btn" type="button" data-tcopy title="Copy what is selected">Copy</button>
