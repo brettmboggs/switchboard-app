@@ -255,11 +255,12 @@ function renderVoiceCard() {
 }
 
 // ---------- Jarvis in the natural voice (Settings: "Jarvis speaks with it")
-const JVN = { gen: 0, chain: Promise.resolve(), audio: null };
+const JVN = { gen: 0, chain: Promise.resolve(), audio: null, n: 0 };   // n: sentences still to play
 const jvNaturalOn = () => !!(S?.voice?.installed && S.voice.jarvis);
 // Each sentence is asked for as soon as it is written and played in order.
 function jvNatural(text, done) {
   const g = JVN.gen, wav = bvWav(text);
+  JVN.n++;
   JVN.chain = JVN.chain.then(async () => {
     if (g !== JVN.gen) return;
     try {
@@ -267,6 +268,6 @@ function jvNatural(text, done) {
       a.playbackRate = 1.05;
       await new Promise((res) => { a.onended = a.onerror = res; a.play().catch(res); });
     } catch { /* a sentence that fails is skipped */ }
-  }).finally(done);
+  }).finally(() => { JVN.n = Math.max(0, JVN.n - 1); done(); });
 }
-function jvNaturalStop() { JVN.gen++; JVN.audio?.pause(); JVN.chain = Promise.resolve(); }
+function jvNaturalStop() { JVN.gen++; JVN.n = 0; JVN.audio?.pause(); JVN.chain = Promise.resolve(); }

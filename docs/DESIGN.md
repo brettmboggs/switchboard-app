@@ -701,7 +701,9 @@ same in both themes, never orange. The orb breathes when idle, swells while it
 listens, spins a ring while it thinks and ripples while it speaks; reduced
 motion turns all of that off. The panel shows the conversation (your words
 right and muted, its answers left with a cyan rule), a message box with the mic,
-the model in use and a mute switch.
+the model in use and a mute switch. While he speaks, a Skip pill in ink glass
+sits at the bottom centre over the wave; it (or Esc) stops him at once, and it
+goes when he does.
 
 ### Find in a session's chat (components/chatfind.css, .fnd-*)
 Ctrl F, or Find on a session's bar, opens a bar at the top right of the Chat

@@ -24,13 +24,15 @@ function jvMount() {
       <div class="jv-input"><label for="jv-text" class="sr">Ask Jarvis</label><textarea id="jv-text" rows="1" placeholder="Ask or tell me anything…"></textarea>
         <button class="mic" type="button" id="jv-mic" data-mic="jv-text" title="Talk">${JV_MIC}<span class="sr">Talk</span></button>
         <button class="jv-send" type="button" id="jv-send">Go</button></div>
-    </section>`);
+    </section>
+    <button class="jv-skip" id="jv-skip" type="button" hidden title="Stop talking (Esc)">Skip</button>`);
   jvRender();
 }
 
 function jvState(s) {
   const o = $('jv-orb'); if (!o || o.dataset.state === s) return;
   o.dataset.state = s;
+  $('jv-skip').hidden = s !== 'speaking';   // a Skip button while he talks, the morning brief included
   // The wave along the bottom (jarviswave.js): your voice while it listens, its words while it speaks.
   if (s === 'listening') jvWave.start('listen'); else if (s === 'speaking') jvWave.start('speak'); else jvWave.stop();
 }
@@ -65,7 +67,7 @@ if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pic
 // sentence at a time as each one completes, so the first words come while the
 // model is still writing the rest. A long first sentence is cut at a comma so
 // it starts sooner.
-const jvSay = { buf: '', pending: 0, done: true };
+const jvSay = { buf: '', pending: 0, done: true, live: new Set() };
 const jvSpoken = (t) => String(t).replace(/<think>[\s\S]*?<\/think>/g, '').replace(/[*_`#>]+/g, '').replace(/\p{Extended_Pictographic}/gu, '').replace(/\s+/g, ' ').trim();
 function jvUtter(text) {
   text = jvSpoken(text);
@@ -80,9 +82,10 @@ function jvUtter(text) {
   if (jvVoice) u.voice = jvVoice;
   u.rate = 1.05; u.pitch = 0.95;
   jvSay.pending++;
+  jvSay.live.add(u);   // held until it ends: Chrome loses the end of an utterance nothing points to
   u.onstart = () => jvState('speaking');
   u.onboundary = () => jvWave.pulse();
-  u.onend = u.onerror = () => { jvSay.pending = Math.max(0, jvSay.pending - 1); if (!jvSay.pending && jvSay.done) jvState('idle'); };
+  u.onend = u.onerror = () => { jvSay.live.delete(u); jvSay.pending = Math.max(0, jvSay.pending - 1); if (!jvSay.pending && jvSay.done) jvState('idle'); };
   speechSynthesis.speak(u);
 }
 function jvSayStart() { jvSay.buf = ''; jvSay.pending = 0; jvSay.done = false; }
@@ -104,10 +107,19 @@ function jvSpeak(text) { jvSayStart(); jvFeed(text); jvSayEnd(); }
 // Talking over Jarvis stops him: the voice goes quiet and the model stops writing.
 function jvStop() {
   if (jv.ac) { jv.ac.abort(); jv.ac = null; }
-  jvSay.buf = ''; jvSay.pending = 0; jvSay.done = true;
+  jvSay.buf = ''; jvSay.pending = 0; jvSay.done = true; jvSay.live.clear();
   speechSynthesis?.cancel();
   jvNaturalStop();
 }
+function jvHush() { jvStop(); jvState('idle'); }
+// The browser's voice sometimes never says it has finished (Chrome on Linux), which
+// left the wave and the orb stuck speaking. Nothing playing for two seconds: he's done.
+let jvQuiet = 0;
+setInterval(() => {
+  const talking = speechSynthesis?.speaking || speechSynthesis?.pending || JVN.n > 0 || !jvSay.done;
+  jvQuiet = $('jv-orb')?.dataset.state === 'speaking' && !talking ? jvQuiet + 1 : 0;
+  if (jvQuiet >= 2) { jvQuiet = 0; jvSay.pending = 0; jvSay.live.clear(); jvState('idle'); }
+}, 1000);
 // Ctrl+Space down: have the model loaded by the time you let go (once a minute at most).
 function jvWarm() {
   if (Date.now() - (jv.warmAt || 0) < 60e3) return;
@@ -270,6 +282,7 @@ window.addEventListener('keyup', async (e) => {
 document.addEventListener('click', (e) => {
   if (e.target.closest('#jv-orb')) { jvOpen(!jv.open); return; }
   if (e.target.closest('#jv-close')) { jvOpen(false); return; }
+  if (e.target.closest('#jv-skip')) { jvHush(); return; }
   if (e.target.closest('#jv-send')) { jvSendBox(); return; }
   if (e.target.closest('#jv-new')) { jvNew(); return; }
   if (e.target.closest('#jv-mute')) {
@@ -281,6 +294,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', (e) => { if (e.target.id === 'jv-model') { jv.model = e.target.value; store.set('jv.model', jv.model); } });
 document.addEventListener('keydown', (e) => {
   if (e.target.id === 'jv-text' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); jvSendBox(); }
+  if (e.key === 'Escape' && $('jv-orb')?.dataset.state === 'speaking' && !jv.open) { jvHush(); return; }
   if (e.key === 'Escape' && jv.open && (e.target.closest?.('#jv-panel') || e.target === document.body)) jvOpen(false);
 });
 // The orb's glow follows the mic while talk to type listens.

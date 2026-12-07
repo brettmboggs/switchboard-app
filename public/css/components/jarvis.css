@@ -45,4 +45,9 @@
    listens or speaks; the orb swells with the same level (--jv-level). */
 .jv-wave { position: fixed; left: 0; right: 0; bottom: 0; width: 100%; height: var(--jv-wave-h); pointer-events: none; z-index: var(--z-toast); opacity: 0; transition: opacity .35s; }
 .jv-wave.on { opacity: 1; }
+/* Skip: stops him mid-sentence (the morning brief, speaking up, any answer); shown only while he talks. */
+.jv-skip { position: fixed; left: 50%; bottom: var(--sp-5); transform: translateX(-50%); z-index: var(--z-prompt); white-space: nowrap; cursor: pointer;
+  font: inherit; font-size: var(--fs-sm); color: var(--jv-fg); background: var(--jv-glass); border: 1px solid var(--jv-line); border-radius: var(--r-xl); padding: var(--sp-1) var(--sp-4); }
+.jv-skip:hover, .jv-skip:focus-visible { border-color: var(--jv-core); outline: none; }
+.jv-skip[hidden] { display: none; }
 .jv-orb[data-state="listening"], .jv-orb[data-state="speaking"] { animation: none; transform: scale(calc(1 + var(--jv-level, 0) * .45)); transition: transform .06s linear; }
