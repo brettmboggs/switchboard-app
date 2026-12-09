@@ -1876,3 +1876,18 @@ would need the local model and are not done. The matched words are lit with
 the CSS Custom Highlight API, so the chat's own nodes stay as they are. Would
 change if: searching every session at once (Ctrl K) is wanted, when a
 saved index starts to pay.
+
+**A shared project saved over and over with nothing new holds its saves (Dec 8
+2026).** Twice (Nov 29 to Dec 1, Dec 6 to 8) two computers built a shared
+project's document differently, each saved its own, and each save woke the
+other: about five saves a second, ~115k requests a day, past the free Workers
+limit, which took down every Worker on the account. Fixing each difference one
+at a time (Nov 30: row order, AI usage readings) left the next one free to do
+the same. So a computer that has saved a project 6 times in 10 minutes with
+nothing new signed on it holds that project's saves for 15 minutes, doubling
+each time it happens again, up to 2 hours. It still takes in the others'
+changes, and its own edits still go out (up to 30 saves in 10 minutes). What
+differed (which kinds, row ids and times, never content) goes to the log and
+the hold is shown on Team, so the real cause can be fixed. Would change if: the
+sync service gets a paid plan, or saves become per-row instead of a whole
+document.

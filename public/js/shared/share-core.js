@@ -318,6 +318,9 @@ export function makeShareCore({ store: S, crypto: C, call, friendlyError = (e) =
   // ---- the document
   const others = new Map();
   let refused = 0;
+  // Changes made on this computer that a build signed for the first time (a page or to-do edited,
+  // added or removed here, the About card): what the save guard lets through (savesGuard below).
+  let fresh = 0;
   // Every change carries its writer's clock. One far ahead would win every conflict for as long as it is
   // ahead (a page nobody else can change, a deletion that cannot be undone), so it waits until it is
   // no longer in the future here; whose clock it was is shown in Team (docs/REVIEW-2026-11-05.md M1).
@@ -346,6 +349,7 @@ export function makeShareCore({ store: S, crypto: C, call, friendlyError = (e) =
       if (t && t.at === r.updated_at && !t.gone_at && t.sig && t.by) { rows.push({ ...r, by: t.by, sig: t.sig }); continue; }
       const sig = await C.sign(signPriv, await rowBody(id, kind, { ...r, by: me }));
       S.trackUpsert(id, r.uid, { kind: tk, by: me, at: r.updated_at, gone_at: null, origin: t?.origin || me, sig });
+      fresh++;
       rows.push({ ...r, by: me, sig });
     }
     // Something that was in the share and is not any more (deleted, moved to
@@ -356,6 +360,7 @@ export function makeShareCore({ store: S, crypto: C, call, friendlyError = (e) =
       const deadAt = tk === 'page' ? S.pageTomb(t.uid) : S.itemTomb(t.uid);
       const at = Math.max(deadAt || now, (t.at || 0) + 1);
       S.trackGone(id, t.uid, at, me, await C.sign(signPriv, deadBody(id, kind, { uid: t.uid, at, by: me })));
+      fresh++;
     }
     S.trackPrune(id, now - KEEP_GONE);
     const dead = S.tracked(id).filter((t) => t.kind === tk && t.gone_at && t.sig).map((t) => ({ uid: t.uid, at: t.gone_at, by: t.by, sig: t.sig }));
@@ -465,6 +470,7 @@ export function makeShareCore({ store: S, crypto: C, call, friendlyError = (e) =
     if (!known || known.hash !== h || !known.sig) {
       const at = Date.now();
       known = { hash: h, at, by: me, sig: await C.sign(signPriv, aboutBody(id, { profile: p, at, by: me })) };
+      fresh++;
       S.kvSet(id, 'about', known);
     }
     return { profile: p, at: known.at, by: known.by, sig: known.sig };
@@ -574,7 +580,7 @@ export function makeShareCore({ store: S, crypto: C, call, friendlyError = (e) =
     for (const p of pendingMine) invites.push({ id: p.id, pending: true, from: p.inviter, fromName: nameIn(p.share, p.inviter), name: 'a shared project', kinds: p.kinds });
     const ids = new Set(list.filter((x) => x.status === 'joined' && spaceOfShare(x.id)).map((x) => x.id));
     const waiting = Object.entries(joining()).filter(([id]) => !ids.has(id)).map(([id, j]) => ({ id, inviter: j.inviter, inviterName: j.inviter ? nameIn(id, j.inviter) : 'the person who invited you', project: j.project || 'The project', ...(j.asked ? { asked: true } : {}) }));
-    return { ready: !!(s?.token && s?.key), signedIn: !!s?.token, me, invites, joining: waiting, joinError, projects, team: teamOf(me), keys: keysState(me), refused, clockAhead: [...ahead].filter(([, v]) => Date.now() - v.seen < 3600e3 && v.at > Date.now() + SKEW).map(([email, v]) => ({ email, name: nameIn(null, email), aheadBy: v.at - Date.now() })), ok: state.ok, error: state.error, at: state.at };
+    return { ready: !!(s?.token && s?.key), signedIn: !!s?.token, me, invites, joining: waiting, joinError, projects, team: teamOf(me), keys: keysState(me), refused, held: guard.held().map((h) => ({ space: h.space, name: S.spaces().find((sp) => sp.id === h.space)?.name || 'A shared project', until: h.until, kinds: h.kinds })), clockAhead: [...ahead].filter(([, v]) => Date.now() - v.seen < 3600e3 && v.at > Date.now() + SKEW).map(([email, v]) => ({ email, name: nameIn(null, email), aheadBy: v.at - Date.now() })), ok: state.ok, error: state.error, at: state.at };
   }
   function teamOf(me) {
     const people = new Map();
@@ -640,6 +646,65 @@ export function makeShareCore({ store: S, crypto: C, call, friendlyError = (e) =
   }
   const metaFor = (space, names = {}) => { const sp = S.spaces().find((s) => s.id === space) || {}; return { name: sp.name || 'Shared project', color: sp.color || null, names }; };
 
+  // ---- the save guard. Two computers that build the same project differently (a row in another order, a
+  // value only one of them has) each save their version, the save wakes the other, and it saves its own back:
+  // five times a second, all day, until the sync service's daily limit runs out for everything on it (Nov 30,
+  // Dec 6-8 2026: ~115k requests a day). So a project saved MAX_QUIET times in SAVE_WINDOW with nothing new
+  // signed here holds its saves for a while, longer each time it happens again; it still takes in the others'
+  // changes, and an edit made here still goes out (up to MAX_SAVES in the window). What differed is kept for
+  // Team and the log, without anything written in it.
+  const SAVE_WINDOW = 10 * 60e3, MAX_QUIET = 6, MAX_SAVES = 30, HOLD = 15 * 60e3, MAX_HOLD = 2 * 3600e3;
+  const holds = new Map();   // share id -> { at: [save times], until, strikes, trip, space, why }
+  const guard = {
+    of(id, now = Date.now()) {
+      const g = holds.get(id) || { at: [], until: 0, strikes: 0 };
+      g.at = g.at.filter((t) => now - t < SAVE_WINDOW);
+      if (g.strikes && now > g.until + 4 * SAVE_WINDOW) { g.strikes = 0; g.why = null; }   // calm for a while: forgiven
+      holds.set(id, g);
+      return g;
+    },
+    may(id, edited, now = Date.now()) {
+      const g = guard.of(id, now);
+      g.trip = false;
+      if (now < g.until) return edited && g.at.length < MAX_SAVES;
+      if (g.at.length < (edited ? MAX_SAVES : MAX_QUIET)) return true;
+      g.strikes++;
+      g.until = now + Math.min(HOLD * 2 ** (g.strikes - 1), MAX_HOLD);
+      g.trip = true;
+      return false;
+    },
+    tripped: (id) => !!holds.get(id)?.trip,
+    until: (id) => holds.get(id)?.until || 0,
+    saved: (id, now = Date.now()) => guard.of(id, now).at.push(now),
+    why: (id, space, why) => Object.assign(guard.of(id), { space, why }),
+    held: (now = Date.now()) => [...holds.entries()].filter(([, g]) => g.until > now).map(([id, g]) => ({ id, space: g.space, until: g.until, kinds: g.why?.kinds || [] }))
+  };
+  // Which parts of the two documents differ: kinds; for pages and to-dos, which rows (an id's start, each
+  // side's time, and whether only the content or the time differs); for the per-person kinds, whose entry.
+  async function whatDiffers(a, b, kk, norm) {
+    const out = { kinds: [], rows: [], people: [] }, dg = (v) => digest(v ?? null);
+    if (await dg(a.meta) !== await dg(b.meta)) out.kinds.push('meta');
+    for (const kind of SHARE_KINDS) {
+      const x = norm(await openSec(a, kind, kk?.[kind])), y = norm(await openSec(b, kind, kk?.[kind]));
+      if (await dg(x) === await dg(y)) continue;
+      out.kinds.push(kind);
+      if (kind === 'pages' || kind === 'tasks') {
+        const map = async (sec) => new Map(await Promise.all((sec?.rows || []).map(async (r) => [r.uid, { at: r.updated_at, h: await dg(r) }])));
+        const [mx, my] = [await map(x), await map(y)];
+        for (const uid of new Set([...mx.keys(), ...my.keys()])) {
+          const p = mx.get(uid), q = my.get(uid);
+          if (p?.h === q?.h) continue;
+          out.rows.push({ kind, uid: String(uid).slice(0, 8), theirs: p?.at ?? null, mine: q?.at ?? null, only: !p ? 'mine' : !q ? 'theirs' : p.at === q.at ? 'content' : 'time' });
+        }
+        if ((await dg(x?.dead || [])) !== (await dg(y?.dead || []))) out.rows.push({ kind, gone: true });
+      } else if (x && y && typeof x === 'object') {
+        for (const e of new Set([...Object.keys(x), ...Object.keys(y)])) if (await dg(x[e]) !== await dg(y[e])) out.people.push({ kind, who: e });
+      }
+    }
+    out.rows = out.rows.slice(0, 20); out.people = out.people.slice(0, 20);
+    return out;
+  }
+
   async function syncOne(x, me) {
     const space = spaceOfShare(x.id);
     if (!space || x.status !== 'joined') return 0;
@@ -673,6 +738,7 @@ export function makeShareCore({ store: S, crypto: C, call, friendlyError = (e) =
       const meta = canManage(x.id, me) ? metaFor(space, names) : { ...metaFor(space), ...(outer?.meta || {}), names };
       meta.policy = policy.sig ? policy : outer?.meta?.policy || null;
       metas.set(x.id, meta);
+      fresh = 0;
       const doc = await buildDoc(x.id, space, meta, me, (await myKey()).signPriv, k.kinds, outer, x.members.map((m) => m.email));
       // Rows compared in a fixed order: two computers list the same to-dos in different orders
       // (no ORDER BY), and treating that as a change made them overwrite each other every
@@ -681,6 +747,15 @@ export function makeShareCore({ store: S, crypto: C, call, friendlyError = (e) =
       const norm = (sec) => sec && typeof sec === 'object' && (Array.isArray(sec.rows) || Array.isArray(sec.dead)) ? { ...sec, rows: byUid(sec.rows), dead: byUid(sec.dead) } : sec;
       const view = async (d) => digest({ m: d.meta, s: await Promise.all(SHARE_KINDS.map(async (kk) => norm(await openSec(d, kk, k.kinds?.[kk])))) });
       if (outer && await view(outer) === await view(doc)) return merged;
+      if (!guard.may(x.id, fresh > 0)) {
+        if (guard.tripped(x.id)) {
+          const why = outer ? await whatDiffers(outer, doc, k.kinds, norm) : { kinds: ['(new)'] };
+          guard.why(x.id, space, why);
+          console.warn(`[share] ${space}: saved ${MAX_QUIET} times in ${SAVE_WINDOW / 60e3} minutes with nothing changed here; holding saves until ${new Date(guard.until(x.id)).toISOString()}. Differs:`, JSON.stringify(why));
+        }
+        return merged;
+      }
+      guard.saved(x.id);
       const put = await req(`/v1/shares/${x.id}/doc`, { method: 'PUT', body: { body: await C.seal(doc, k.k), baseVersion: r.json.version, epoch: x.epoch } });
       if (put.status === 200) return merged;
       if (put.status !== 409) throw new Error(put.json.error || 'Could not save the shared project.');
@@ -1136,7 +1211,7 @@ export function makeShareCore({ store: S, crypto: C, call, friendlyError = (e) =
   // Signed out: nothing of the account stays in memory.
   function forget() {
     for (const L of lives.values()) { try { L.ws.close(); } catch {} }
-    lives.clear(); mine = null; list = []; keys.clear(); metas.clear(); others.clear(); rosters.clear(); pendingMine = []; pendingOf.clear(); joinError = null; refused = 0; }
+    lives.clear(); mine = null; list = []; keys.clear(); metas.clear(); others.clear(); rosters.clear(); pendingMine = []; pendingOf.clear(); joinError = null; refused = 0; holds.clear(); }
 
   return {
     setRepoSource: (fn) => { repoSource = fn; publishes = true; }, setActivitySource: (fn) => { activitySource = fn; publishes = true; }, setCiSource: (fn) => { ciSource = fn; },
@@ -1152,6 +1227,6 @@ export function makeShareCore({ store: S, crypto: C, call, friendlyError = (e) =
     chatAccess: () => list.filter((x) => x.status === 'joined' && spaceOfShare(x.id) && keys.get(x.id)?.epoch === x.epoch && !keys.get(x.id).legacy)
       .map((x) => ({ id: x.id, space: spaceOfShare(x.id), epoch: x.epoch, key: keys.get(x.id).k, members: x.members.filter((m) => m.status === 'joined').map((m) => ({ email: m.email, name: nameIn(x.id, m.email), signPub: signPubOf(x.id, m.email) })) })),
     levelFor: (space, kind) => { const id = shareOfSpace(space), me = lc(S.getSetting('sync', null)?.email); return id ? levelOf(id, me, kind) : null; },
-    _test: { shareMap, spaceOfShare, policyOf, rosterOf, levelOf, keys: () => keys, refused: () => refused, reset: forget, closeLive: () => { for (const L of lives.values()) { try { L.ws.close(); } catch {} } lives.clear(); } }
+    _test: { shareMap, spaceOfShare, policyOf, rosterOf, levelOf, keys: () => keys, refused: () => refused, holds: () => holds, guard, reset: forget, closeLive: () => { for (const L of lives.values()) { try { L.ws.close(); } catch {} } lives.clear(); } }
   };
 }

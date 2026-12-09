@@ -9,7 +9,7 @@
 // finishes by itself when the owner's computer comes online); roles with a
 // roster the service cannot forge or roll back; projects shared before the
 // team move over by themselves.
-import { test, after } from 'node:test';
+import { test, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -53,6 +53,8 @@ const server = createServer(async (req, res) => {
 });
 await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
 after(() => server.close());
+// The save guard counts saves over ten minutes; this whole file takes seconds, so each test starts with none.
+beforeEach(() => share._test.holds().clear());
 const SERVER = `http://127.0.0.1:${server.address().port}`;
 function account(id, email) {
   sdb.prepare("INSERT INTO accounts (id, email, salt, auth_hash, auth_salt, created_at) VALUES (?, ?, '', '', '', 0)").run(id, email);
@@ -531,6 +533,33 @@ test('a project shared before the team moves over by itself, keeping who was in 
   // An old lock no longer opens the new document.
   assert.throws(() => unseal(sdb.prepare('SELECT body FROM shares WHERE id = ?').get(id).body, key));
   await share.stopSharing('garden');
+});
+
+test('a project that keeps being saved with nothing changed holds its saves; an edit still goes out (Dec 2026 request storm)', async () => {
+  const version = () => sdb.prepare('SELECT version FROM shares WHERE id = ?').get(shareId).version;
+  // A computer that builds the project differently every time: here, a file list that never comes out the same.
+  share.setSource('files', () => [{ name: 'f-' + randomBytes(4).toString('hex'), size: 1, at: 1 }]);
+  try {
+    const v0 = version();
+    for (let i = 0; i < 12; i++) await share.syncShares();
+    assert.equal(version() - v0, 6, 'six saves, then it holds');
+    const held = share.shareState().held;
+    assert.equal(held.length, 1);
+    assert.equal(held[0].space, 'acme');
+    assert.ok(held[0].until > Date.now());
+    assert.ok(held[0].kinds.includes('files'), 'it says which part differed');
+    const v1 = version();
+    await share.syncShares();
+    assert.equal(version(), v1, 'still holding');
+    newPage({ title: 'Written while held', body: '<p>x</p>', space: 'acme' });
+    await share.syncShares();
+    assert.equal(version(), v1 + 1, 'an edit made here still goes out');
+    const { open } = await docNow(shareId);
+    assert.ok(open('pages').rows.some((r) => r.title === 'Written while held'));
+  } finally {
+    share.setSource('files', () => []);
+    share._test.holds().clear();
+  }
 });
 
 test('take someone off the team, leave, stop: copies stay, keys change', async () => {
