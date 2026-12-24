@@ -14,6 +14,8 @@
 // See desktop/README.md for why it is built this way.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(any(windows, test))]
+mod chromewin;
 mod links;
 
 use std::fs::{self, OpenOptions};
@@ -156,27 +158,50 @@ fn browser() -> Option<&'static std::path::Path> {
             .find(|p| p.is_file())
     }).as_deref()
 }
-#[cfg(not(target_os = "linux"))]
+// Windows: the same when Google Chrome is installed, for talk to type (Dec 24
+// 2026). WebView2, the built-in web engine, has the live speech feature but no
+// speech service behind it, so every try ended in a "network" error; Google's
+// own Chrome has one, with nothing to download. Chrome only: the others lack
+// Google's service, so without Chrome the built-in window stays.
+#[cfg(windows)]
+fn browser() -> Option<&'static std::path::Path> {
+    static FOUND: std::sync::OnceLock<Option<std::path::PathBuf>> = std::sync::OnceLock::new();
+    FOUND.get_or_init(|| {
+        if std::env::var_os("SWITCHBOARD_WEBVIEW").is_some() { return None; }
+        ["ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"]
+            .iter()
+            .filter_map(std::env::var_os)
+            .map(|d| std::path::PathBuf::from(d).join("Google").join("Chrome").join("Application").join("chrome.exe"))
+            .find(|p| p.is_file())
+    }).as_deref()
+}
+#[cfg(not(any(target_os = "linux", windows)))]
 fn browser() -> Option<&'static std::path::Path> { None }
 
 // Brings the browser's Switchboard window forward, or opens one.
 fn show_in_browser(b: &std::path::Path) {
-    let found = Command::new("wmctrl").arg("-l").output().ok().and_then(|o| {
-        String::from_utf8_lossy(&o.stdout).lines()
-            .find(|l| l.trim_end().ends_with(" Switchboard") || l.contains(") Switchboard"))
-            .and_then(|l| l.split_whitespace().next().map(str::to_string))
-    });
-    if let Some(id) = found {
-        if Command::new("wmctrl").args(["-i", "-a", &id]).status().map(|s| s.success()).unwrap_or(false) { return; }
-    }
+    #[cfg(windows)]
+    if chromewin::bring_forward() { return; }
+    #[cfg(target_os = "linux")]
+    if raise_with_wmctrl() { return; }
     // Waited on in the background, so the browser's launcher never lingers as a zombie.
     if let Ok(mut c) = Command::new(b).arg(format!("--app=http://127.0.0.1:{PORT}/")).spawn() {
         std::thread::spawn(move || { let _ = c.wait(); });
     }
 }
 
-// Switchboard in the person's own browser: its Chrome window on Linux when there
-// is one, otherwise the default browser. For a window that lags, or for the
+#[cfg(target_os = "linux")]
+fn raise_with_wmctrl() -> bool {
+    let found = Command::new("wmctrl").arg("-l").output().ok().and_then(|o| {
+        String::from_utf8_lossy(&o.stdout).lines()
+            .find(|l| l.trim_end().ends_with(" Switchboard") || l.contains(") Switchboard"))
+            .and_then(|l| l.split_whitespace().next().map(str::to_string))
+    });
+    found.is_some_and(|id| Command::new("wmctrl").args(["-i", "-a", &id]).status().map(|s| s.success()).unwrap_or(false))
+}
+
+// Switchboard in the person's own browser: its Chrome window on Linux and Windows when
+// there is one, otherwise the default browser. For a window that lags, or for the
 // browser's saved passwords (public/js/slowwin.js, Settings, General).
 fn open_in_browser(app: &AppHandle) {
     if let Some(b) = browser() { show_in_browser(b); return; }

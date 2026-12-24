@@ -6,6 +6,8 @@ Switchboard" on the Now page is built from.
 
 ## Unreleased
 
+- Windows: Switchboard opens in a Google Chrome window when Chrome is
+  installed, so live talk to type works with nothing to download.
 - Calendar: a page with a month of everything on your connected calendars (any
   calendar link, and iCloud, Fastmail or Yahoo from your email account), a day
   opened underneath with its times, places and which calendar it is on. Adding

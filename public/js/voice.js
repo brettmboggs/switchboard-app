@@ -97,7 +97,7 @@ function startBrowserSpeech(btn, target) {
     clearTimeout(watchdog);
     btn.classList.remove('on'); if (rec?.r === r) rec = null; sink.end(); micLevel = 0;
   };
-  const refused = (msg) => { try { r.abort(); } catch {} finish(); toast(msg, { kind: 'error' }); };
+  const refused = (msg, opts = {}) => { try { r.abort(); } catch {} finish(); toast(msg, { kind: 'error', ...opts }); };
   r.onstart = r.onaudiostart = () => { heard = true; };
   r.onresult = (e) => {
     heard = true; micLevel = 0.06 + Math.random() * 0.06;   // the browser's speech gives no level: each word it hears is a pulse
@@ -108,7 +108,15 @@ function startBrowserSpeech(btn, target) {
   r.onerror = (e) => {
     if (e.error === 'aborted' || e.error === 'no-speech') return;
     if (e.error === 'not-allowed' || e.error === 'audio-capture') { try { r.abort(); } catch {} finish(); toast('Switchboard could not use the microphone. Allow it for Switchboard (on a Mac: System Settings, Privacy & Security, Microphone), then click the mic again.', { kind: 'error' }); return; }
-    if (e.error === 'network') { try { r.abort(); } catch {} finish(); toast('Live talk to type needs the internet and could not reach its speech service. Check the connection and click the mic again.', { kind: 'error' }); return; }
+    if (e.error === 'network') {
+      // The app's built-in window has the speech feature but no service behind it; Chrome has one.
+      const inApp = IN_APP, chrome = /Chrome\//.test(navigator.userAgent) && !/Edg\//.test(navigator.userAgent);
+      refused(inApp ? 'This window has no live speech service. Talk to type works when Switchboard is open in Google Chrome.'
+        : chrome ? 'Talk to type could not reach Google\'s speech service. Check the internet connection; some work networks block it. Then click the mic again.'
+        : 'This browser\'s speech service did not answer. Talk to type works when Switchboard is open in Google Chrome.',
+      inApp ? { action: { label: 'Open in browser', run: openInBrowser }, ms: 30000 } : {});
+      return;
+    }
     refused(`Live talk to type was turned down by this window's speech service (${e.error}). On a Mac, check System Settings, Privacy & Security, Speech Recognition, then click the mic again.`);
   };
   r.onend = finish;

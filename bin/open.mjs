@@ -27,6 +27,7 @@ if (process.platform === 'linux') {
   app ? go('open', ['-na', app, '--args', `--app=${URL}`]) : go('open', [URL]);
 } else if (process.platform === 'win32') {
   const roots = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles, process.env.LOCALAPPDATA].filter(Boolean);
-  const exe = roots.flatMap((r) => [join(r, 'Microsoft/Edge/Application/msedge.exe'), join(r, 'Google/Chrome/Application/chrome.exe'), join(r, 'BraveSoftware/Brave-Browser/Application/brave.exe')]).find(existsSync);
+  // Chrome first here too, wherever it is installed: talk to type uses its speech service.
+  const exe = ['Google/Chrome/Application/chrome.exe', 'Microsoft/Edge/Application/msedge.exe', 'BraveSoftware/Brave-Browser/Application/brave.exe'].flatMap((p) => roots.map((r) => join(r, p))).find(existsSync);
   exe ? go(exe, [`--app=${URL}`]) : go('cmd.exe', ['/c', 'start', '', URL]);
 }

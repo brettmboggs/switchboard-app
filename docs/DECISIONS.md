@@ -1891,3 +1891,22 @@ differed (which kinds, row ids and times, never content) goes to the log and
 the hold is shown on Team, so the real cause can be fixed. Would change if: the
 sync service gets a paid plan, or saves become per-row instead of a whole
 document.
+
+**The mail tracker is read hourly in the background, and at once when looked at
+(Dec 8 2026).** Every read adds up all of the tracker's emails and events, and
+reading it every two minutes (stats every ten) ran its free daily database
+read limit out on Nov 26-27. Brett rarely looks at it, so the background read
+is hourly; Refresh, Jarvis, and opening Inbox, Tracking (when the last read is
+over five minutes old) read it right away. Would change if: the tracker's
+queries stop reading every row (a mail-tracker change).
+
+**On Windows the app's window comes from Chrome when it is installed (Dec 24 2026).**
+Live talk to type always failed with a "network" error in the Windows app:
+WebView2 has the browser's speech feature but no speech service behind it, and
+the work computers this runs on are too small for Whisper. Google's Chrome has
+the service built in, so the app opens its window as a Chrome app window, as on
+Linux. Chrome only, not Edge (its speech is unreliable), so a computer without
+Chrome keeps the built-in window, where the error now offers Open in browser.
+SWITCHBOARD_WEBVIEW=1 forces the built-in one. The cost: Ctrl+Q is Chrome's
+there, so quitting is the tray menu's Quit. Would change if: WebView2 gets a
+speech service.

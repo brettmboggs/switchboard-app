@@ -4,7 +4,7 @@
 // and reasons, and the senders who track you); and the small marks on Inbox
 // rows. One of the page's scripts in public/js, loaded in order by index.html;
 // they share one scope, so every name here starts with mt or MT.
-const MT = { sel: null, detail: null, filter: 'all', loading: false };
+const MT = { sel: null, detail: null, filter: 'all', loading: false, reading: false };
 const MT_STATUS = { clicked: 'Clicked', opened: 'Opened', delivered: 'Not opened yet', sent: 'Not opened yet' };
 const MT_LABEL = { confirmed_human: 'Confirmed person', likely_human: 'Likely a person', automated: 'Automated', self: 'You' };
 const mtOn = () => !!S?.mailtrack?.connected;
@@ -53,6 +53,11 @@ function mtCounts(e) { const o = e.opens || {}, c = e.clicks || {}; return { ope
 const MT_FILTERS = { all: ['All sent', () => true], opened: ['Opened', (e) => e.status === 'opened' || e.status === 'clicked'], unopened: ['Not opened', (e) => e.status === 'sent' || e.status === 'delivered'], clicked: ['Clicked', (e) => e.status === 'clicked'] };
 function mtListHtml() {
   const m = S.mailtrack || {};
+  // Read in the background only hourly: opening Tracking reads it again when it is more than five minutes old.
+  if (m.connected && !MT.reading && Date.now() - (m.at || 0) > 5 * 60e3) {
+    MT.reading = true;
+    api('/api/mailtrack/refresh', {}).then((r) => { S.mailtrack = { ...S.mailtrack, ...r }; render(); }).catch(() => {}).finally(() => { setTimeout(() => { MT.reading = false; }, 60e3); });
+  }
   if (!m.connected) return `<div class="ib-head"><h2>Tracking</h2></div><div class="empty-cta"><p class="empty">Connect your mail tracker and every email you send from Switchboard shows here: who opened it, who clicked, and whether it was really a person. Senders who track you are marked in your inbox.</p><div class="form-row"><button class="btn btn--primary" type="button" data-setup-link="mailtrack">Connect mail tracking</button></div></div>`;
   const all = m.emails || [], list = all.filter((MT_FILTERS[MT.filter] || MT_FILTERS.all)[1]);
   const filter = `<label class="sr" for="mt-filter">Show</label><select id="mt-filter" class="field field--sm" data-mt-filter>${Object.entries(MT_FILTERS).map(([k, [n, f]]) => `<option value="${k}" ${MT.filter === k ? 'selected' : ''}>${n} ${all.filter(f).length}</option>`).join('')}</select>`;

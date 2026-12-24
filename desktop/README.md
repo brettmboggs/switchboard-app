@@ -15,6 +15,7 @@ browser did.
 | | |
 |---|---|
 | Starting | If something already answers on 4747 (a git checkout's systemd or launchd service), the app just shows it and starts nothing. Otherwise it starts the bundled Node on the app's own copy of the server, and keeps it running like `bin/run.mjs` does: exit 75 restarts at once, a crash waits a little longer each time. If someone else's server was answering and goes quiet, it gets 15 seconds to come back (a service restarting after its own update) before the app starts one. |
+| The window | On Linux (Chrome, Edge, Chromium or Brave) and on Windows (Google Chrome only) the window is an app window of that browser when it is installed; `SWITCHBOARD_WEBVIEW=1` keeps the built-in one. On Windows that is what makes live talk to type work: WebView2 has no speech service. Otherwise, and on a Mac, it is the system webview. |
 | Closing the window | Hides it. The server keeps running, so reminders, notifications and agent hooks keep working. The tray icon (menu bar on a Mac) has Open, Start at login, Quit. |
 | Quit | Stops the server the app started (never one it found running) and exits. Claude sessions in tmux (Linux, macOS with tmux) keep running and come back when Switchboard does; on Windows sessions end, as they do on any Switchboard restart there. |
 | Login | Starts at login, hidden in the tray, on by default; untick it in the tray menu. |
